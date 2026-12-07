@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+  <radialGradient id="olove" cx=".35" cy=".28" r=".8">
+    <stop offset="0" stop-color="#fff1f2"/><stop offset=".4" stop-color="#ff5b63"/><stop offset="1" stop-color="#8e1c23"/>
+  </radialGradient>
+  <filter id="blove" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#5c0b10" flood-opacity=".35"/>
+  </filter>
+</defs>
+<ellipse cx="256" cy="438" rx="128" ry="18" fill="#2a0b0e" opacity=".12"/>
+<circle cx="256" cy="248" r="168" fill="url(#olove)" filter="url(#blove)"/>
+<circle cx="256" cy="248" r="168" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="4"/>
+<path d="M244 218 c-10 -18 -38 -8 -30 14 c5 14 30 26 30 26 c0 0 25 -12 30 -26 c8 -22 -20 -32 -30 -14Z" fill="#ffdfe2"/><path d="M306 218 c-10 -18 -38 -8 -30 14 c5 14 30 26 30 26 c0 0 25 -12 30 -26 c8 -22 -20 -32 -30 -14Z" fill="#ffdfe2"/>
+<path d="M252 266 q32 34 64 0" stroke="#2a0b0e" stroke-width="10" fill="none" stroke-linecap="round"/>
+<path d="M386 190 c-14 -26 -54 -12 -42 20 c7 19 42 36 42 36 c0 0 35 -17 42 -36 c12 -32 -28 -46 -42 -20Z" fill="#ff5b63" opacity=".95"/><path d="M138 176 c-10 -18 -38 -8 -30 14 c5 14 30 26 30 26 c0 0 25 -12 30 -26 c8 -22 -20 -32 -30 -14Z" fill="#ff8b92" opacity=".85"/>
+<text x="256" y="472" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#c8454b" opacity=".65">❤️</text>
+</svg>

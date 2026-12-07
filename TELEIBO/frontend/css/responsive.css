@@ -1,0 +1,150 @@
+/* TELEIBO — responsive refinements for tablet, phone and landscape */
+@media (max-width: 1280px) {
+  :root { --sidebar: 356px; --rail: 74px; }
+  .chat-actions .icon-btn { width: 37px; height: 37px; }
+  .messages-scroll { padding-left: 16px; padding-right: 16px; }
+}
+
+@media (max-width: 1080px) {
+  :root { --sidebar: 326px; }
+  .chat-title .truncate { max-width: 30vw; }
+  .chat-actions .desktop-only { display: none; }
+  .rail-btn .rail-tip { display: none; }
+}
+
+@media (max-width: 900px) {
+  .settings-row .sr-select { width: 148px; }
+  .call-top .call-badge span { display: none; }
+  .call-badge { padding: 7px 9px; }
+}
+
+@media (max-width: 860px) {
+  :root { --rail: 0px; --sidebar: 100%; }
+  html, body { overflow: hidden; }
+  .app-shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .rail {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+    height: calc(64px + env(safe-area-inset-bottom));
+  }
+  .rail-me { display: none; }
+  .sidebar { height: 100%; }
+  .sidebar-head { padding: 16px 14px 0; gap: 11px; }
+  .sidebar-title { font-size: 23px; }
+  .sidebar-foot { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .chat-scroll { padding-left: 8px; padding-right: 8px; }
+  .chat-item { padding: 8px; }
+  .chat-item-avatar .avatar { --size: 50px; }
+  .chat-item .quick-actions { display: none; }
+  .chat-header { padding-left: 8px; padding-right: 8px; }
+  .chat-actions { gap: 0; }
+  .chat-actions .icon-btn { width: 36px; height: 36px; }
+  .chat-actions .divider-v { margin: 0 2px; }
+  .messages-scroll { padding: 12px 10px 6px; }
+  .messages { gap: 2px; }
+  .bubbles { max-width: 86%; }
+  .composer-wrap { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .composer { border-radius: 20px; }
+  .composer-tools-row { padding: 0 4px 2px; }
+  .view-screen { padding-bottom: env(safe-area-inset-bottom); bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .view-head { padding: 12px 13px; gap: 9px; }
+  .view-head h1 { font-size: 19px; }
+  .view-body { padding: 12px; }
+  .settings-profile { padding: 13px; }
+  .settings-card { border-radius: 15px; }
+  .emoji-popover, .sticker-popover { width: calc(100vw - 20px); max-width: 380px; }
+  .modal { border-radius: 20px; }
+  .modal-head { padding: 14px 16px 11px; }
+  .modal-body { padding: 14px 16px; }
+  .modal-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .chat-search-results { left: 8px; right: 8px; }
+  .pinned-bar { padding: 6px 10px; }
+  .call-history-item { padding: 9px; }
+  .call-history-action { width: 34px; height: 34px; }
+  .thread-image { max-width: 160px; }
+}
+
+@media (max-width: 620px) {
+  .sidebar-title { font-size: 21px; }
+  .sidebar-head { padding-top: 13px; }
+  .search-box { height: 40px; }
+  .search-box .kbd { display: none; }
+  .chat-item-name { font-size: .9em; }
+  .chat-item-preview { font-size: .77em; }
+  .chat-title .truncate { max-width: 45vw; }
+  .chat-chip-line { display: none; }
+  .bubbles { max-width: 90%; }
+  .msg-avatar { display: none; }
+  .messages .msg.grouped .msg-avatar { display: none; }
+  .msg-tools { opacity: 1; }
+  .view-head .sub { display: none; }
+  .settings-row { padding: 9px 11px; gap: 9px; }
+  .settings-row .sr-ic { width: 31px; height: 31px; border-radius: 9px; }
+  .settings-row .sr-sub { font-size: .7em; }
+  .settings-card { border-radius: 14px; }
+  .stats-cards { grid-template-columns: 1fr 1fr; }
+  .stat-card .value { font-size: 18px; }
+  .accent-swatches { gap: 6px; }
+  .accent-swatch { width: 21px; height: 21px; }
+  .pack-cover { width: 44px; height: 44px; }
+  .sticker-pack-grid { grid-template-columns: repeat(3, 1fr); }
+  .call-top { gap: 10px; }
+  .call-top .call-avatar .avatar { --size: 42px; }
+  .call-name { font-size: 16px; }
+  .call-badge { display: none; }
+  .call-controls { gap: 10px; }
+  .call-ctrl { width: 50px; height: 50px; }
+  .call-overlay.incoming .call-ctrl { width: 62px; height: 62px; }
+  .lightbox { padding: 10px; }
+  .lightbox img, .lightbox video { max-width: 100vw; max-height: 78vh; border-radius: 6px; }
+  .lb-caption { bottom: 8px; font-size: .74em; }
+  .toasts { left: 8px; right: 8px; }
+  .forward-list { max-height: 48vh; }
+  .ai-head { padding: 11px; }
+  .ai-actions .chip { height: 30px; font-size: .72em; }
+  .session-row { align-items: flex-start; }
+  .thread-composer { flex-wrap: wrap; }
+}
+
+@media (max-width: 420px) {
+  .sidebar-actions .icon-btn { width: 34px; height: 34px; }
+  .chat-actions .icon-btn { width: 33px; height: 33px; }
+  .chat-actions .icon-btn[data-head="ai"] { display: none; }
+  .composer-tools-row .tool-label { display: none; }
+  .settings-profile .avatar { --size: 52px; }
+  .settings-profile .sp-name { font-size: 17px; }
+  .call-local { width: 88px; }
+  .call-overlay.video-call.has-remote .call-local { width: 78px; }
+  .call-controls { gap: 8px; }
+  .call-ctrl { width: 46px; height: 46px; }
+  .call-ctrl .icon { width: 20px; height: 20px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell { padding-bottom: 0; }
+  .rail {
+    left: 0; right: auto; top: 0; bottom: 0; width: 64px; height: 100%;
+    flex-direction: column; justify-content: flex-start; padding: 10px 6px;
+    border-top: 0; border-right: 1px solid var(--line);
+  }
+  .rail-nav { flex-direction: column; margin-top: 6px; }
+  .rail-btn { width: 46px; height: 42px; }
+  .rail-spacer { display: block; }
+  .rail-sep { display: block; }
+  .sidebar { width: 300px; flex: 0 0 300px; }
+  .conversation { inset: 0; }
+  .view-screen { inset: 0; }
+  .call-stage { margin: 0 12px; }
+  .call-top { padding-top: 10px; padding-bottom: 6px; }
+  .call-controls { padding-top: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .call-remote-placeholder .avatar { --size: 76px; }
+  .call-remote-placeholder { padding: 10px; gap: 5px; }
+  .call-placeholder-name { font-size: 18px; }
+  .call-local { width: 80px; }
+}
+
+@media (hover: none) {
+  .chat-item:hover .chat-item-time { opacity: 1; }
+  .chat-item .quick-actions { display: none; }
+  .sticker-pack-cell .icon-btn { opacity: 1; }
+}

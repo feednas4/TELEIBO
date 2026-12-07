@@ -1,0 +1,22 @@
+# ─── TELEIBO ────────────────────────────────────────────────────────────────
+# Local environment, runtime data and editor files are excluded from images.
+
+.env
+.env.*
+!.env.example
+
+backend/data/
+backend/uploads/
+**/__pycache__/
+**/*.py[cod]
+.venv/
+venv/
+.git/
+.gitignore
+.vscode/
+.idea/
+scripts/missing-i18n.json
+*.zip
+*.log
+.DS_Store
+Thumbs.db

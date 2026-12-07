@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+  <radialGradient id="osleepy" cx=".35" cy=".28" r=".8">
+    <stop offset="0" stop-color="#fff1f2"/><stop offset=".4" stop-color="#b9a7ff"/><stop offset="1" stop-color="#8e1c23"/>
+  </radialGradient>
+  <filter id="bsleepy" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#5c0b10" flood-opacity=".35"/>
+  </filter>
+</defs>
+<ellipse cx="256" cy="438" rx="128" ry="18" fill="#2a0b0e" opacity=".12"/>
+<circle cx="256" cy="248" r="168" fill="url(#osleepy)" filter="url(#bsleepy)"/>
+<circle cx="256" cy="248" r="168" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="4"/>
+<circle cx="252" cy="232" r="11" fill="#2a0b0e"/><circle cx="310" cy="232" r="11" fill="#2a0b0e"/>
+<path d="M258 278 q26 10 52 0" stroke="#2a0b0e" stroke-width="10" fill="none" stroke-linecap="round"/>
+<text x="360" y="170" font-family="Arial, sans-serif" font-size="54" fill="#ffd6d9" font-weight="700">z</text><text x="400" y="130" font-family="Arial, sans-serif" font-size="38" fill="#ffd6d9" font-weight="700">z</text>
+<text x="256" y="472" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#c8454b" opacity=".65">🌙</text>
+</svg>

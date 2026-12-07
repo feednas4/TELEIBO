@@ -1,0 +1,22 @@
+services:
+  teleibo:
+    build: .
+    container_name: teleibo
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - teleibo-data:/app/backend/data
+      - teleibo-uploads:/app/backend/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  teleibo-data:
+  teleibo-uploads:

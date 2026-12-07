@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+  <radialGradient id="othink" cx=".35" cy=".28" r=".8">
+    <stop offset="0" stop-color="#fff1f2"/><stop offset=".4" stop-color="#7ee0c3"/><stop offset="1" stop-color="#8e1c23"/>
+  </radialGradient>
+  <filter id="bthink" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#5c0b10" flood-opacity=".35"/>
+  </filter>
+</defs>
+<ellipse cx="256" cy="438" rx="128" ry="18" fill="#2a0b0e" opacity=".12"/>
+<circle cx="256" cy="248" r="168" fill="url(#othink)" filter="url(#bthink)"/>
+<circle cx="256" cy="248" r="168" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="4"/>
+<circle cx="252" cy="232" r="11" fill="#2a0b0e"/><circle cx="310" cy="232" r="11" fill="#2a0b0e"/>
+<path d="M260 272 q24 16 48 0" stroke="#2a0b0e" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="392" cy="196" r="12" fill="#ffd6d9"/><circle cx="418" cy="164" r="18" fill="#ffd6d9"/><circle cx="452" cy="118" r="26" fill="#ffd6d9"/>
+<text x="256" y="472" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#c8454b" opacity=".65">💭</text>
+</svg>

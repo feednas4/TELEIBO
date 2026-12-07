@@ -1,0 +1,50 @@
+# ─── TELEIBO ────────────────────────────────────────────────────────────────
+# Local environment and runtime data must never be committed.
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime database, JWT secret and uploaded media
+backend/data/
+backend/uploads/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Generated QA artefacts and archives
+scripts/missing-i18n.json
+*.zip
+*.tar.gz
+*.7z
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Future frontend tooling (the current frontend is build-free)
+node_modules/
