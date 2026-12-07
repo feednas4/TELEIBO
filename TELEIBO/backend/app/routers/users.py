@@ -169,6 +169,7 @@ class SettingsBody(BaseModel):
     hidden_auto_lock: int | None = None
     send_on_enter: bool | None = None
     reduced_motion: bool | None = None
+    pinch_zoom: bool | None = None
 
 
 @router.get("/me/settings")

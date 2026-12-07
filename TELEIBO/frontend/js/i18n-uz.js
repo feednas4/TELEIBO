@@ -197,6 +197,8 @@ export const UZ = {
   'Тема': "Mavzu", 'Системная': "Tizim", 'Светлая': "Yorug'", 'Тёмная': "Qorong'i",
   'Акцентный цвет': "Aksent rangi", 'Размер шрифта': "Shrift o'lchami",
   'Обои': "Fon", 'Без обоев': "Fonsiz", 'Уменьшить анимации': "Animatsiyalarni kamaytirish",
+  'Защита от масштабирования': "Masshtabdan himoya",
+  'Запрещает приближать страницу двумя пальцами': "Sahifani ikki barmoq bilan yaqinlashtirishni o'chiradi",
   'Сменить пароль': "Parolni almashtirish", 'Текущий пароль': "Joriy parol",
   'PIN для скрытых чатов': "Yashirin chatlar uchun PIN", 'Установить PIN': "PIN o'rnatish",
   'Удалить PIN': "PINni o'chirish", 'Активные сеансы': "Faol seanslar",

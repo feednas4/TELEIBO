@@ -176,3 +176,9 @@
   .chat-item .quick-actions { display: none; }
   .sticker-pack-cell .icon-btn { opacity: 1; }
 }
+
+/* Pinch-to-zoom protection — enabled by default, can be switched off in
+   Settings → Оформление. Without pinch-zoom the layout stays exactly where
+   the user left it. */
+html.no-zoom,
+html.no-zoom body { touch-action: pan-x pan-y; }

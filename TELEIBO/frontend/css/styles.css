@@ -1,10 +1,10 @@
 /* TELEIBO вЂ” global stylesheet entry point.
    Bump ?v= in index.html and here when deploying CSS changes. */
-@import url("./tokens.css?v=4");
-@import url("./layout.css?v=4");
-@import url("./chat.css?v=4");
-@import url("./components.css?v=4");
-@import url("./app.css?v=4");
-@import url("./settings.css?v=4");
-@import url("./calls.css?v=4");
-@import url("./responsive.css?v=4");
+@import url("./tokens.css?v=5");
+@import url("./layout.css?v=5");
+@import url("./chat.css?v=5");
+@import url("./components.css?v=5");
+@import url("./app.css?v=5");
+@import url("./settings.css?v=5");
+@import url("./calls.css?v=5");
+@import url("./responsive.css?v=5");

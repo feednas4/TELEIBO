@@ -217,6 +217,8 @@ export const EN = {
   'Тема': 'Theme', 'Системная': 'System', 'Светлая': 'Light', 'Тёмная': 'Dark',
   'Акцентный цвет': 'Accent color', 'Размер шрифта': 'Font size',
   'Обои': 'Wallpaper', 'Без обоев': 'No wallpaper', 'Уменьшить анимации': 'Reduce motion',
+  'Защита от масштабирования': 'Zoom protection',
+  'Запрещает приближать страницу двумя пальцами': 'Disables pinch-to-zoom',
   'Сменить пароль': 'Change password', 'Текущий пароль': 'Current password',
   'Новый пароль': 'New password', 'PIN для скрытых чатов': 'PIN for hidden chats',
   'Установить PIN': 'Set PIN', 'Удалить PIN': 'Remove PIN',

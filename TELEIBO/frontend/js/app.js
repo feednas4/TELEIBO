@@ -60,6 +60,7 @@ function applyAppearance() {
   const size = Number(settings.font_size || 16);
   document.documentElement.style.setProperty('--fs', `${Math.min(22, Math.max(12, size))}px`);
   document.documentElement.dataset.motion = settings.reduced_motion ? 'reduced' : 'full';
+  applyZoomLock(settings.pinch_zoom !== false);
   if (settings.language) setLang(settings.language);
   const lang = getLang();
   if (state.appliedLang && state.appliedLang !== lang && shellBound) renderSidebar();
@@ -67,6 +68,27 @@ function applyAppearance() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0c0b0d' : '#f4eff1');
   updateRailLabels();
+}
+
+// Pinch-to-zoom makes a phone layout feel like a desktop page, so it is
+// blocked by default. It can be re-enabled in Settings -> Оформление.
+function applyZoomLock(locked) {
+  document.documentElement.classList.toggle('no-zoom', locked);
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (!meta) return;
+  const base = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content';
+  meta.setAttribute('content', locked ? `${base}, maximum-scale=1, user-scalable=no` : base);
+}
+
+function bindZoomGuard() {
+  const locked = () => (state.settings || {}).pinch_zoom !== false;
+  const stop = (event) => { if (locked()) event.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
+    document.addEventListener(name, stop, { passive: false });
+  });
+  document.addEventListener('touchmove', (event) => {
+    if (event.touches.length > 1 && locked()) event.preventDefault();
+  }, { passive: false });
 }
 
 function updateRailLabels() {
@@ -753,6 +775,7 @@ async function boot() {
   booted = true;
   loadToken();
   applyAppearance();
+  bindZoomGuard();
   bindViewportHeight();
   bindShellEvents();
   if (!state.token) {

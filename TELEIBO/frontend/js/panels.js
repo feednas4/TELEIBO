@@ -1600,6 +1600,7 @@ export async function renderSettingsView() {
               control: selectControl('wallpaper', WALLPAPERS, settings.wallpaper || 'aurora', 'wallpaper'),
             }),
             settingsRow({ icon: 'zap', label: 'Уменьшить анимации', sub: 'Для слабых устройств и чувствительности', control: toggleControl('reduced_motion', Boolean(settings.reduced_motion)) }),
+            settingsRow({ icon: 'maximize', label: 'Защита от масштабирования', sub: 'Запрещает приближать страницу двумя пальцами', control: toggleControl('pinch_zoom', settings.pinch_zoom !== false) }),
             settingsRow({ icon: 'send', label: 'Отправка по Enter', sub: 'Enter отправляет, Shift+Enter — новая строка', control: toggleControl('send_on_enter', settings.send_on_enter !== false) }),
           ])}
 

@@ -28,6 +28,7 @@ def default_settings() -> dict:
         "hidden_auto_lock": 5,
         "send_on_enter": True,
         "reduced_motion": False,
+        "pinch_zoom": True,
     }
 
 
