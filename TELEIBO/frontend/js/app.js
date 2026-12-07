@@ -697,12 +697,30 @@ function bindShellEvents() {
   });
 }
 
+// ---- Viewport --------------------------------------------------------------
+// Keep the mobile conversation exactly as tall as the visible area, so the
+// composer stays above the on-screen keyboard.
+function bindViewportHeight() {
+  const apply = () => {
+    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--app-vh', `${Math.round(height)}px`);
+  };
+  apply();
+  window.addEventListener('resize', apply, { passive: true });
+  window.addEventListener('orientationchange', apply, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', apply, { passive: true });
+    window.visualViewport.addEventListener('scroll', apply, { passive: true });
+  }
+}
+
 // ---- Boot ------------------------------------------------------------------
 async function boot() {
   if (booted) return;
   booted = true;
   loadToken();
   applyAppearance();
+  bindViewportHeight();
   bindShellEvents();
   if (!state.token) {
     renderAuth('login');

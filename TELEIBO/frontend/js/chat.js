@@ -28,6 +28,10 @@ let recordTimer = null;
 let threadState = null;
 let newPillCount = 0;
 let bound = false;
+let pressTimer = null;
+let pressOrigin = null;
+let suppressClickUntil = 0;
+let sheetKeyHandler = null;
 
 const QUICK_REACTIONS = ['👍', '❤️', '🔥', '😂', '😮', '😢', '🙏', '👏'];
 
@@ -137,6 +141,8 @@ export function closeChat(silent = false) {
   state.editing = null;
   state.thread = null;
   threadState = null;
+  cancelLongPress();
+  closeMessageSheet();
   document.body.classList.remove('chat-open');
   closePickers();
   if (viewObserver) { viewObserver.disconnect(); viewObserver = null; }
@@ -685,22 +691,63 @@ function callHtml(msg) {
   `;
 }
 
+function messageForRow(row) {
+  if (!row) return null;
+  return chatMessages(state.currentChatId).find((item) => item.id === Number(row.dataset.mid)) || null;
+}
+
+function cancelLongPress() {
+  if (pressTimer) clearTimeout(pressTimer);
+  pressTimer = null;
+  pressOrigin = null;
+}
+
+function onMessagePointerDown(event) {
+  if (event.pointerType === 'mouse') return;
+  if (event.button != null && event.button !== 0) return;
+  if (event.target.closest('button, a, input, textarea, select, audio, video, .voice-play, .file-dl')) return;
+  const row = event.target.closest('.msg-row');
+  const msg = messageForRow(row);
+  if (!msg) return;
+  cancelLongPress();
+  pressOrigin = { x: event.clientX, y: event.clientY };
+  pressTimer = setTimeout(() => {
+    pressTimer = null;
+    pressOrigin = null;
+    suppressClickUntil = Date.now() + 900;
+    try { navigator.vibrate?.(12); } catch { /* vibration is optional */ }
+    openMessageSheet(msg);
+  }, 430);
+}
+
+function onMessagePointerMove(event) {
+  if (!pressTimer || !pressOrigin) return;
+  const dx = event.clientX - pressOrigin.x;
+  const dy = event.clientY - pressOrigin.y;
+  if (Math.hypot(dx, dy) > 10) cancelLongPress();
+}
+
 function bindMessages() {
   const wrap = qs('#messages');
   if (!wrap) return;
   wrap.addEventListener('click', onMessageClick);
+  wrap.addEventListener('pointerdown', onMessagePointerDown);
+  wrap.addEventListener('pointermove', onMessagePointerMove);
+  wrap.addEventListener('pointerup', cancelLongPress);
+  wrap.addEventListener('pointercancel', cancelLongPress);
+  wrap.addEventListener('pointerleave', cancelLongPress);
   wrap.addEventListener('dblclick', (event) => {
     const row = event.target.closest('.msg-row');
-    if (!row) return;
-    const msg = chatMessages(state.currentChatId).find((item) => item.id === Number(row.dataset.mid));
+    const msg = messageForRow(row);
     if (msg) setReply(msg);
   });
   wrap.addEventListener('contextmenu', (event) => {
     const row = event.target.closest('.msg-row');
-    if (!row) return;
+    const msg = messageForRow(row);
+    if (!msg) return;
     event.preventDefault();
-    const msg = chatMessages(state.currentChatId).find((item) => item.id === Number(row.dataset.mid));
-    if (msg) openMessageMenu(msg, event.clientX, event.clientY);
+    if (window.matchMedia('(hover: none), (max-width: 860px)').matches) openMessageSheet(msg);
+    else openMessageMenu(msg, event.clientX, event.clientY);
   });
   const loadMore = wrap.querySelector('[data-load-more]');
   if (loadMore) {
@@ -714,6 +761,11 @@ function bindMessages() {
 }
 
 function onMessageClick(event) {
+  if (Date.now() < suppressClickUntil) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
   const jump = event.target.closest('[data-jump]');
   if (jump) {
     jumpToMessage(Number(jump.dataset.jump));
@@ -769,6 +821,90 @@ function openMessageMenu(msg, x, y) {
     { label: t('Удалить у меня'), icon: 'trash', onClick: () => deleteMessage(msg, 'me') },
     msg.can_delete ? { label: t('Удалить у всех'), icon: 'trash', danger: true, onClick: () => deleteMessage(msg, 'all') } : null,
   ], x, y);
+}
+
+function closeMessageSheet() {
+  const sheet = qs('.msg-sheet');
+  const backdrop = qs('.msg-sheet-backdrop');
+  if (sheet) sheet.remove();
+  if (backdrop) backdrop.remove();
+  if (sheetKeyHandler) {
+    document.removeEventListener('keydown', sheetKeyHandler);
+    sheetKeyHandler = null;
+  }
+}
+
+function openMessageSheet(msg) {
+  if (!msg) return;
+  closeMessageSheet();
+  closeContextMenu();
+  closePickers();
+  const chat = state.currentChat || {};
+  const actions = [
+    { act: 'reply', label: t('Ответить'), icon: 'reply', run: () => setReply(msg) },
+    msg.text ? {
+      act: 'copy',
+      label: t('Копировать текст'),
+      icon: 'copy',
+      run: () => copyText(msg.text).then((ok) => toast(
+        ok ? t('Скопировано') : t('Не удалось скопировать'), '', ok ? 'ok' : 'error', 1400,
+      )),
+    } : null,
+    { act: 'forward', label: t('Переслать'), icon: 'forward', run: () => openForward(msg.id) },
+    msg.can_edit ? { act: 'edit', label: t('Изменить'), icon: 'edit', run: () => startEdit(msg) } : null,
+    chat.can_pin ? {
+      act: 'pin',
+      label: msg.pinned ? t('Открепить') : t('Закрепить'),
+      icon: 'pin',
+      run: () => togglePin(msg),
+    } : null,
+    { sep: true },
+    { act: 'delete-me', label: t('Удалить у меня'), icon: 'trash', run: () => deleteMessage(msg, 'me') },
+    msg.can_delete ? {
+      act: 'delete-all', label: t('Удалить у всех'), icon: 'trash', danger: true, run: () => deleteMessage(msg, 'all'),
+    } : null,
+  ].filter(Boolean);
+
+  const actionsHtml = actions.map((action) => (action.sep
+    ? '<div class="ctx-sep"></div>'
+    : `<button type="button" data-sheet-act="${escAttr(action.act)}" class="${action.danger ? 'danger' : ''}">${icon(action.icon)}<span>${esc(action.label)}</span></button>`
+  )).join('');
+
+  const backdrop = el('<div class="msg-sheet-backdrop"></div>');
+  const sheet = el(`
+    <div class="msg-sheet" role="dialog" aria-modal="true" aria-label="${escAttr(t('Сообщение'))}">
+      <div class="msg-sheet-grip"></div>
+      <div class="msg-sheet-reactions">
+        ${QUICK_REACTIONS.map((emoji) => `<button type="button" data-sheet-react="${escAttr(emoji)}">${esc(emoji)}</button>`).join('')}
+      </div>
+      <div class="msg-sheet-actions">${actionsHtml}</div>
+      <button type="button" class="msg-sheet-cancel" data-sheet-close>${esc(t('Отмена'))}</button>
+    </div>
+  `);
+
+  sheet.addEventListener('click', (event) => {
+    if (event.target.closest('[data-sheet-close]')) {
+      closeMessageSheet();
+      return;
+    }
+    const reaction = event.target.closest('[data-sheet-react]');
+    if (reaction) {
+      const emoji = reaction.dataset.sheetReact;
+      closeMessageSheet();
+      toggleReaction(msg.id, emoji);
+      return;
+    }
+    const actionNode = event.target.closest('[data-sheet-act]');
+    if (!actionNode) return;
+    const action = actions.find((item) => !item.sep && item.act === actionNode.dataset.sheetAct);
+    closeMessageSheet();
+    if (action) action.run();
+  });
+  backdrop.addEventListener('click', closeMessageSheet);
+  sheetKeyHandler = (event) => { if (event.key === 'Escape') closeMessageSheet(); };
+  document.addEventListener('keydown', sheetKeyHandler);
+  document.body.appendChild(backdrop);
+  document.body.appendChild(sheet);
 }
 
 function showReactionPicker(msg, x, y) {

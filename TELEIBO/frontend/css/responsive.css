@@ -20,8 +20,25 @@
 
 @media (max-width: 860px) {
   :root { --rail: 0px; --sidebar: 100%; }
-  html, body { overflow: hidden; }
+  /* iOS Safari zooms the whole page when a control is focused with a font
+     smaller than 16px. That is what made the layout look "desktop" and hid
+     the composer behind the keyboard. */
+  html, body {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    overflow: hidden; overflow: clip; overscroll-behavior: none;
+  }
+  input, textarea, select { font-size: 16px !important; }
+  .app-shell, .sidebar { width: 100%; max-width: 100vw; }
   .app-shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* Conversation is a full-screen layer with no bottom tab bar, like Telegram. */
+  body.chat-open .rail { display: none; }
+  body.chat-open .app-shell { padding-bottom: 0; }
+  .conversation { inset: 0; height: var(--app-vh, 100dvh); }
+  .chat-header {
+    height: calc(62px + env(safe-area-inset-top));
+    flex-basis: calc(62px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
   .rail {
     padding-bottom: calc(4px + env(safe-area-inset-bottom));
     height: calc(64px + env(safe-area-inset-bottom));
@@ -76,7 +93,7 @@
   .bubbles { max-width: 90%; }
   .msg-avatar { display: none; }
   .messages .msg.grouped .msg-avatar { display: none; }
-  .msg-tools { opacity: 1; }
+  .msg-tools { display: none !important; }
   .view-head .sub { display: none; }
   .settings-row { padding: 9px 11px; gap: 9px; }
   .settings-row .sr-ic { width: 31px; height: 31px; border-radius: 9px; }
