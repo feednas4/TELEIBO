@@ -698,20 +698,53 @@ function bindShellEvents() {
 }
 
 // ---- Viewport --------------------------------------------------------------
-// Keep the mobile conversation exactly as tall as the visible area, so the
-// composer stays above the on-screen keyboard.
+// The app has to feel frozen on a phone: only the message list scrolls. The
+// height comes from the layout viewport (stable while the browser toolbar
+// animates) and is shortened only when the keyboard is really open, so the
+// composer stays right above it.
 function bindViewportHeight() {
+  const root = document.documentElement;
+  let frame = 0;
+
   const apply = () => {
-    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    document.documentElement.style.setProperty('--app-vh', `${Math.round(height)}px`);
+    frame = 0;
+    const viewport = window.visualViewport;
+    const layout = window.innerHeight || root.clientHeight;
+    const keyboard = viewport ? Math.max(0, layout - viewport.height) : 0;
+    const open = keyboard > 120;
+
+    if (open && viewport) {
+      root.style.setProperty('--app-vh', `${Math.round(viewport.height)}px`);
+      root.style.setProperty('--kb-offset', `${Math.round(viewport.offsetTop || 0)}px`);
+      document.body.classList.add('kb-open');
+    } else {
+      root.style.setProperty('--app-vh', '100%');
+      root.style.setProperty('--kb-offset', '0px');
+      document.body.classList.remove('kb-open');
+    }
   };
+
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(apply);
+  };
+
   apply();
-  window.addEventListener('resize', apply, { passive: true });
-  window.addEventListener('orientationchange', apply, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
+  window.addEventListener('orientationchange', schedule, { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', apply, { passive: true });
-    window.visualViewport.addEventListener('scroll', apply, { passive: true });
+    window.visualViewport.addEventListener('resize', schedule, { passive: true });
+    window.visualViewport.addEventListener('scroll', schedule, { passive: true });
   }
+
+  // iOS may pan the document itself to reveal a focused field. Pull it back so
+  // the shell stays fixed to the top of the screen.
+  document.addEventListener('focusin', () => {
+    if (!window.matchMedia('(max-width: 860px)').matches) return;
+    requestAnimationFrame(() => {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      schedule();
+    });
+  });
 }
 
 // ---- Boot ------------------------------------------------------------------
