@@ -1559,6 +1559,7 @@ export async function renderSettingsView() {
 
           ${settingsGroup('Аккаунт', [
             settingsRow({ icon: 'user', label: 'Профиль', sub: 'Имя, username, фото и описание', action: 'profile' }),
+            settingsRow({ icon: 'refresh', label: 'Сменить аккаунт', sub: 'Сохранённые аккаунты и вход в другой', action: 'switch-account' }),
             settingsRow({ icon: 'key', label: 'Сменить пароль', sub: 'Пароль защищает вход в аккаунт', action: 'password' }),
             settingsRow({ icon: 'smartphone', label: 'Активные сеансы', sub: 'Устройства, где открыт аккаунт', action: 'sessions' }),
             settingsRow({ icon: 'shield-check', label: 'Код восстановления', sub: state.me?.has_recovery ? 'Код восстановления активен' : 'Код не задан', action: 'recovery-info' }),
@@ -1732,6 +1733,7 @@ export async function renderSettingsView() {
 async function handleSettingsAction(action) {
   if (!action) return;
   if (action === 'profile') editProfileModal();
+  else if (action === 'switch-account') emit('auth:switch');
   else if (action === 'password') changePasswordModal();
   else if (action === 'sessions') sessionsModal();
   else if (action === 'delete-account') deleteAccountModal();

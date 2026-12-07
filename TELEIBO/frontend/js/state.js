@@ -70,6 +70,58 @@ export function saveToken(token) {
   } catch { /* storage may be unavailable */ }
 }
 
+// ---- Saved accounts -------------------------------------------------------
+// TELEIBO keeps a small local list of accounts the user has already signed in
+// to. Each entry keeps its own token so switching back does not require the
+// password again. The list lives only in this browser.
+const ACCOUNTS_KEY = 'accounts';
+const MAX_SAVED_ACCOUNTS = 10;
+
+function userFromMe(me) {
+  return me?.user || me || null;
+}
+
+export function savedAccounts() {
+  const list = readJSON(ACCOUNTS_KEY, []);
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => item && item.id && item.token && item.username);
+}
+
+export function rememberAccount(me, token) {
+  const user = userFromMe(me);
+  if (!user || !user.id || !token) return null;
+  const record = {
+    id: Number(user.id),
+    name: user.name || '',
+    username: user.username || '',
+    public_id: user.public_id || '',
+    avatar_url: user.avatar_url || null,
+    token,
+    saved_at: Date.now(),
+  };
+  const others = savedAccounts().filter((item) => Number(item.id) !== record.id);
+  const next = [record, ...others].slice(0, MAX_SAVED_ACCOUNTS);
+  storeJSON(ACCOUNTS_KEY, next);
+  return record;
+}
+
+export function forgetAccount(id) {
+  if (!id) return;
+  const next = savedAccounts().filter((item) => Number(item.id) !== Number(id));
+  storeJSON(ACCOUNTS_KEY, next);
+}
+
+export function forgetAccountByToken(token) {
+  if (!token) return;
+  const next = savedAccounts().filter((item) => item.token !== token);
+  storeJSON(ACCOUNTS_KEY, next);
+}
+
+export function activeSavedAccount() {
+  if (!state.token) return null;
+  return savedAccounts().find((item) => item.token === state.token) || null;
+}
+
 export function clearAuth() {
   saveToken(null);
   state.me = null;

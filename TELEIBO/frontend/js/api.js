@@ -109,7 +109,7 @@ api.login = (username, password) => request('/auth/login', {
   method: 'POST', body: { username, password, device_name: 'TELEIBO Web' }, auth: false,
 });
 
-api.me = () => request('/auth/me');
+api.me = (options) => request('/auth/me', options);
 api.logout = () => request('/auth/logout', { method: 'POST' });
 api.checkUsername = (value) => request(`/auth/username?value=${encodeURIComponent(value)}`, { auth: false });
 

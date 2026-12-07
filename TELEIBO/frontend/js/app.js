@@ -1,6 +1,7 @@
 // TELEIBO — application bootstrap: shell, routing, appearance and realtime.
 import {
   state, on, emit, loadToken, saveToken, clearAuth, getChat, removeChat, totalUnread,
+  rememberAccount, forgetAccount, forgetAccountByToken,
 } from './state.js';
 import { api, socketUrl } from './api.js';
 import { icon, logo } from './icons.js';
@@ -600,14 +601,41 @@ function resetShell() {
 }
 
 async function handleLogout() {
+  const accountId = meUser()?.id;
   try { await api.logout(); } catch { /* session may already be gone */ }
   teardown();
+  forgetAccount(accountId);
   renderAuth('login');
   toast(t('Вы вышли из аккаунта'), '', 'ok', 1800);
 }
 
+function openAccountSwitcher() {
+  if (!state.token) {
+    renderAuth('login');
+    return;
+  }
+  if (state.me) rememberAccount(state.me, state.token);
+  const currentToken = state.token;
+  stopSocket();
+  closeActiveCall();
+  closeAllLayers();
+  closeChat(true);
+  lockHiddenChats(true);
+  document.body.classList.remove('chat-open');
+  document.title = 'TELEIBO';
+  resetShell();
+  clearAuth();
+  saveToken(currentToken);
+  const app = qs('#app');
+  if (app) app.innerHTML = '';
+  renderAuth('login', { switching: true });
+  hideBoot();
+}
+
 function handleAuthExpired(reconnect = false) {
+  const accountId = meUser()?.id;
   teardown();
+  forgetAccount(accountId);
   renderAuth('login');
   if (reconnect) toast(t('Сеанс завершён. Войдите снова.'), '', 'error', 3200);
 }
@@ -676,6 +704,7 @@ function bindShellEvents() {
       state.settings = payload.settings || state.settings;
       state.privacy = payload.privacy || state.privacy;
       state.hasPin = Boolean(payload.has_pin);
+      rememberAccount(payload, state.token);
       applyAppearance();
       updateRailAvatar();
       renderSidebar();
@@ -687,6 +716,7 @@ function bindShellEvents() {
   on('theme:toggle', toggleTheme);
   on('auth:logout', () => { handleLogout().catch(() => {}); });
   on('auth:expired', () => handleAuthExpired());
+  on('auth:switch', openAccountSwitcher);
   on('auth:success', (me) => { startApp(me).catch((error) => toastError(error)); });
   on('stickers:manage', () => openStickerManager());
   on('hidden:locked', () => {
@@ -774,6 +804,7 @@ async function boot() {
   if (booted) return;
   booted = true;
   loadToken();
+  const bootToken = state.token;
   applyAppearance();
   bindZoomGuard();
   bindViewportHeight();
@@ -786,9 +817,11 @@ async function boot() {
   try {
     const me = await api.me();
     saveToken(state.token);
+    rememberAccount(me, state.token);
     await startApp(me);
   } catch (error) {
     if (error && error.status === 401) {
+      forgetAccountByToken(bootToken);
       renderAuth('login');
     } else {
       renderAuth('login');

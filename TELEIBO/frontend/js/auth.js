@@ -1,13 +1,16 @@
 // TELEIBO — authentication: login, registration and recovery.
 import { api } from './api.js';
-import { emit, state, saveToken } from './state.js';
+import {
+  emit, state, saveToken, savedAccounts, rememberAccount, forgetAccount, activeSavedAccount,
+} from './state.js';
 import { icon, logo } from './icons.js';
 import { t } from './i18n.js';
 import {
-  esc, escAttr, el, qs, debounce, toast, toastError, openModal, copyText, setBusy,
+  esc, escAttr, el, qs, avatar, debounce, toast, toastError, openModal, copyText, setBusy,
 } from './ui.js';
 
 let mode = 'login';
+let switching = false;
 let avatarFile = null;
 let avatarPreview = null;
 let usernameTimer = null;
@@ -58,6 +61,41 @@ function brandSide() {
 
 function themeButton() {
   return `<button type="button" class="icon-btn bg" id="auth-theme-btn" aria-label="${escAttr(t('Сменить тему'))}">${icon(authTheme() === 'dark' ? 'sun' : 'moon')}</button>`;
+}
+
+function savedAccountsBlock() {
+  const accounts = savedAccounts();
+  if (!accounts.length) return '';
+  const active = activeSavedAccount();
+  return `
+    <div class="auth-accounts">
+      <div class="auth-accounts-head">
+        <span>${esc(t('Сохранённые аккаунты'))}</span>
+        <span class="auth-accounts-count">${accounts.length}</span>
+      </div>
+      ${accounts.map((account) => {
+        const isActive = Boolean(active && Number(active.id) === Number(account.id));
+        return `
+          <button type="button" class="auth-account ${isActive ? 'active' : ''}" data-switch-account="${account.id}">
+            ${avatar({ ...account, kind: 'user' }, { size: 'sm' })}
+            <span class="auth-account-main">
+              <span class="auth-account-name">${esc(account.name || account.username)}</span>
+              <span class="auth-account-sub">@${esc(account.username)}</span>
+            </span>
+            ${isActive ? `<span class="auth-account-active">${icon('check', 'sm')}</span>` : icon('chevron-right', 'sm muted-2')}
+          </button>
+        `;
+      }).join('')}
+      <button type="button" class="auth-account auth-account-add" data-mode="register">
+        <span class="auth-account-plus">${icon('plus')}</span>
+        <span class="auth-account-main">
+          <span class="auth-account-name">${esc(t('Добавить аккаунт'))}</span>
+          <span class="auth-account-sub">${esc(t('Создать новый или войти в другой'))}</span>
+        </span>
+        ${icon('chevron-right', 'sm muted-2')}
+      </button>
+    </div>
+  `;
 }
 
 function strengthOf(password) {
@@ -203,10 +241,11 @@ function recoverForm() {
   `;
 }
 
-function showRecoveryCode(code, title) {
+function showRecoveryCode(code, title, onClose = null) {
   const modal = openModal({
     title: title || t('Сохраните код восстановления'),
     icon: 'shield-check',
+    onClose,
     body: `
       <div class="form-stack">
         <p class="muted small" style="margin:0;line-height:1.55">${esc(t('Это единственный способ восстановить доступ, если вы забудете пароль. Мы не сможем восстановить его без кода. Храните код в надёжном месте.'))}</p>
@@ -229,6 +268,18 @@ function showRecoveryCode(code, title) {
 
 function bindForm() {
   qsaModeButtons();
+
+  document.querySelectorAll('[data-switch-account]').forEach((button) => {
+    button.addEventListener('click', () => switchToAccount(button));
+  });
+  const back = qs('[data-auth-back]');
+  if (back) {
+    back.addEventListener('click', () => {
+      history.replaceState(null, '', '#/chats');
+      location.reload();
+    });
+  }
+
   const revealButtons = document.querySelectorAll('[data-reveal]');
   for (const button of revealButtons) {
     button.addEventListener('click', () => {
@@ -326,6 +377,39 @@ const checkUsername = debounce(async (value) => {
   }
 }, 340);
 
+async function switchToAccount(button) {
+  const id = Number(button.dataset.switchAccount);
+  const account = savedAccounts().find((item) => Number(item.id) === id);
+  if (!account) {
+    mount();
+    return;
+  }
+  if (account.token === state.token) {
+    history.replaceState(null, '', '#/chats');
+    location.reload();
+    return;
+  }
+  const previous = state.token;
+  setBusy(button, true);
+  saveToken(account.token);
+  try {
+    const me = await api.me({ silent401: true });
+    rememberAccount(me, account.token);
+    history.replaceState(null, '', '#/chats');
+    location.reload();
+  } catch (error) {
+    saveToken(previous);
+    if (error && error.status === 401) {
+      forgetAccount(account.id);
+      toast(t('Сеанс этого аккаунта истёк. Войдите снова.'), '', 'error', 3200);
+      mount();
+    } else {
+      toastError(error, t('Не удалось переключить аккаунт'));
+      setBusy(button, false);
+    }
+  }
+}
+
 async function submitLogin(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -342,6 +426,12 @@ async function submitLogin(event) {
   try {
     const result = await api.login(username, password);
     saveToken(result.token);
+    rememberAccount(result.me, result.token);
+    if (switching) {
+      history.replaceState(null, '', '#/chats');
+      location.reload();
+      return;
+    }
     emit('auth:success', result.me);
   } catch (error) {
     errorNode.textContent = error.code === 'invalid_credentials' ? t('Неверный логин или пароль') : errorTextSafe(error);
@@ -374,6 +464,14 @@ async function submitRegister(event) {
   try {
     const result = await api.register({ name, username, password, device_name: 'TELEIBO Web' }, avatarFile);
     saveToken(result.token);
+    rememberAccount(result.me, result.token);
+    if (switching) {
+      showRecoveryCode(result.recovery_code, t('Добро пожаловать в TELEIBO!'), () => {
+        history.replaceState(null, '', '#/chats');
+        location.reload();
+      });
+      return;
+    }
     showRecoveryCode(result.recovery_code, t('Добро пожаловать в TELEIBO!'));
     emit('auth:success', result.me);
   } catch (error) {
@@ -422,6 +520,8 @@ function authCard() {
             <div class="mobile-logo">${logo()}<span>TELEIBO</span></div>
             <span class="auth-badge">${icon('shield-check', 'sm')}${esc(t('Без телефона'))}</span>
           </div>
+          ${switching && state.token ? `<button type="button" class="auth-back" data-auth-back>${icon('arrow-left', 'sm')}<span>${esc(t('Вернуться в аккаунт'))}</span></button>` : ''}
+          ${savedAccountsBlock()}
           <div id="auth-body">${body}</div>
         </div>
       </section>
@@ -459,8 +559,9 @@ function renderRecover() {
   bindForm();
 }
 
-export function renderAuth(nextMode = 'login') {
+export function renderAuth(nextMode = 'login', options = {}) {
   mode = nextMode;
+  switching = Boolean(options.switching);
   avatarFile = null;
   avatarPreview = null;
   mount();
