@@ -419,4 +419,147 @@ export const UZ = {
   'Не удалось выполнить поиск': "Qidirib bo'lmadi", 'Ошибка сети. Проверьте соединение.':
     "Tarmoq xatosi. Ulanishni tekshiring.",
 
+  // ---- Telegram uslubidagi bo'limlar: kalitlar, Premium, hikoyalar ----
+  'Разработчик': "Dasturchi", 'Все ключи': "Barcha kalitlar", 'Открыт': "Ochilgan",
+  'Мой ключ': "Mening kalitim", 'Купить': "Sotib olish", 'Отправить ключ': "Kalit yuborish",
+  'Выберите ключ, чтобы отправить его в чат': "Chatga yuborish uchun kalit tanlang",
+  'Ключи отправляются как сообщение. Купить новый ключ можно в Premium.':
+    "Kalitlar xabar sifatida yuboriladi. Yangi kalitni Premium bo'limida sotib olish mumkin.",
+  'Ключи TELEIBO — оформление, статус и возможности':
+    "TELEIBO kalitlari — ko'rinish, status va imkoniyatlar",
+  'Ключи вместо звёзд': "Yulduzlar o'rniga kalitlar",
+  'Все ключи открыты навсегда. Premium активен.':
+    "Barcha kalitlar abadiy ochilgan. Premium faol.",
+  'Выберите ключ, оплатите и напишите @ibo_uz в Instagram. Ключ активируется вручную.':
+    "Kalitni tanlang, to'lang va Instagram'da @ibo_uz ga yozing. Kalit qo'lda faollashtiriladi.",
+  '12 ключей': "12 kalit", 'Навсегда': "Abadiy", 'Без подписки': "Obunasiz",
+  'Ключи': "Kalitlar", 'Мои ключи': "Mening kalitlarim", 'Ключей пока нет': "Hozircha kalitlar yo'q",
+  'Выберите ключ в магазине и напишите @ibo_uz в Instagram.':
+    "Do'kondan kalit tanlang va Instagram'da @ibo_uz ga yozing.",
+  'Оплата и активация — в Instagram Direct @ibo_uz. Нажмите «Купить», чтобы открыть переписку.':
+    "To'lov va faollashtirish Instagram Direct @ibo_uz da. Chatni ochish uchun «Sotib olish»ni bosing.",
+  'Этот ключ уже открыт': "Bu kalit allaqachon ochilgan",
+  'Напишите @ibo_uz в Instagram': "Instagram'da @ibo_uz ga yozing",
+  'Ключ': "Kalit", 'Ключ отправлен': "Kalit yuborildi",
+  'Первый ключ Premium': "Birinchi Premium kalit", 'Больше возможностей': "Ko'proq imkoniyatlar",
+  'Для активных чатов': "Faol chatlar uchun", 'Яркий профиль': "Yorqin profil",
+  'Скорость и стиль': "Tezlik va uslub", 'Эксклюзивное оформление': "Eksklyuziv ko'rinish",
+  'Продвинутый Premium': "Kuchaytirilgan Premium", 'Тёмное сияние': "Qorong'i nur",
+  'Золотой статус': "Oltin status", 'Огненный профиль': "Olovli profil",
+  'Максимальный набор': "Maksimal to'plam", 'Легендарный ключ': "Afsonaviy kalit",
+
+  // Hikoyalar
+  'Соединение': "Ulanmoqda", 'Ожидание сети': "Tarmoq kutilmoqda",
+  'Истории и чаты': "Hikoyalar va chatlar", 'Работаем без сети': "Tarmoqsiz ishlaymiz",
+  'только что': "hozir", 'мин назад': "daq oldin", 'ч назад': "soat oldin", 'дн назад': "kun oldin",
+  'Моя история': "Mening hikoyam", 'Добавить': "Qo'shish", 'Последняя история': "Oxirgi hikoya",
+  'Соединение стабильно': "Ulanish barqaror", 'Проверьте интернет': "Internetni tekshiring",
+  'Новая история': "Yangi hikoya", 'Сменить камеру': "Kamerani almashtirish",
+  'Камера недоступна': "Kamera mavjud emas",
+  'Выберите фото из галереи или разрешите доступ к камере.':
+    "Galereyadan rasm tanlang yoki kameraga ruxsat bering.",
+  'Добавить подпись…': "Izoh qo'shish…", 'Галерея': "Galereya", 'Снять': "Suratga olish",
+  'Опубликовать': "E'lon qilish", 'Сфотографируйте момент или выберите фото из галереи':
+    "Lahzani suratga oling yoki galereyadan rasm tanlang",
+  'Нажмите на кнопку, чтобы сфотографировать': "Suratga olish uchun tugmani bosing",
+  'Камера недоступна — выберите фото из галереи':
+    "Kamera mavjud emas — galereyadan rasm tanlang",
+  'История опубликована': "Hikoya e'lon qilindi", 'Не удалось открыть фото': "Rasmni ochib bo'lmadi",
+  'Официальные истории': "Rasmiy hikoyalar",
+  'Новый стандарт общения. Без рекламы. Без лишнего шума.':
+    "Muloqotning yangi standarti. Reklamasiz. Ortiqcha shovqinsiz.",
+  'Истории': "Hikoyalar", 'Приватность': "Maxfiylik", 'Ключи Premium': "Premium kalitlar",
+
+  // Kontaktlar va profil
+  'Люди, с которыми вы общаетесь': "Siz muloqot qiladigan odamlar",
+  'Поиск людей по имени или @username': "Odamlarni ism yoki @username bo'yicha qidirish",
+  'Начните вводить имя или @username, чтобы найти человека.':
+    "Odamni topish uchun ism yoki @username yozishni boshlang.",
+  'Мои контакты': "Mening kontaktlarim", 'Контактов пока нет': "Hozircha kontaktlar yo'q",
+  'Найдите человека по username или начните новый чат.':
+    "Odamni username bo'yicha toping yoki yangi chat boshlang.",
+  'Новый контакт': "Yangi kontakt", 'Найденные люди': "Topilgan odamlar",
+  'Никого не нашли': "Hech kim topilmadi", 'Проверьте username или имя.':
+    "Username yoki ismni tekshiring.",
+  'Ваш профиль, истории и Premium': "Profilingiz, hikoyalaringiz va Premium",
+  'Изменить профиль': "Profilni tahrirlash", 'личных чатов': "shaxsiy chatlar",
+  'групп и каналов': "guruhlar va kanallar", 'ключей': "kalitlar",
+  'Быстрые действия': "Tezkor amallar", 'Premium и ключи': "Premium va kalitlar",
+  'Все ключи открыты навсегда': "Barcha kalitlar abadiy ochilgan",
+  'Оформление, статус и возможности': "Ko'rinish, status va imkoniyatlar", 'Активен': "Faol",
+  'Мои истории': "Mening hikoyalarim", 'Добавить историю': "Hikoya qo'shish",
+  'Фото исчезает из ленты, но остаётся в профиле':
+    "Rasm lentadan yo'qoladi, lekin profilda qoladi",
+  'Приватность, уведомления и оформление': "Maxfiylik, bildirishnomalar va ko'rinish",
+  'Сохранённые аккаунты и вход в другой': "Saqlangan akkauntlar va boshqasiga kirish",
+  'Этот профиль хранится на вашем аккаунте TELEIBO. Смена оформления не меняет имя и username.':
+    "Bu profil TELEIBO akkauntingizda saqlanadi. Ko'rinishni o'zgartirish ism va username'ni o'zgartirmaydi.",
+  'Смотреть историю': "Hikoyani ko'rish", 'историй': "hikoyalar",
+
+  // Telefon
+  'Номер телефона': "Telefon raqami", 'Номер привязан к аккаунту': "Raqam akkauntga bog'langan",
+  'Добавьте номер для входа': "Kirish uchun raqam qo'shing", 'Не указан': "Ko'rsatilmagan",
+  'Разработчик: Premium навсегда и все ключи':
+    "Dasturchi: Premium abadiy va barcha kalitlar", 'Все': "Barchasi",
+  'Выложить фото и открыть камеру': "Rasm joylash va kamerani ochish",
+  'Номер нужен для входа в аккаунт по телефону. Его не видно другим пользователям.':
+    "Raqam telefon orqali kirish uchun kerak. Boshqa foydalanuvchilar uni ko'rmaydi.",
+  'Введите номер телефона': "Telefon raqamini kiriting", 'Номер сохранён': "Raqam saqlandi",
+  'Этот номер уже привязан к другому аккаунту': "Bu raqam boshqa akkauntga bog'langan",
+  'Неверный формат номера': "Raqam formati noto'g'ri",
+  'Не удалось сохранить номер': "Raqamni saqlab bo'lmadi",
+  'По номеру': "Raqam orqali", 'Войдите по имени пользователя или номеру телефона.':
+    "Username yoki telefon raqami bilan kiring.",
+  'Вход по номеру': "Raqam orqali kirish",
+  'Введите номер, привязанный к аккаунту, и пароль.':
+    "Akkauntga bog'langan raqam va parolni kiriting.",
+  'Нет номера?': "Raqamingiz yo'qmi?", 'Войти по username': "Username bilan kirish",
+  'необязательно': "majburiy emas", 'Позволит входить по номеру и паролю.':
+    "Raqam va parol bilan kirishga imkon beradi.",
+  'Введите пароль': "Parolni kiriting", 'Неверный номер или пароль':
+    "Raqam yoki parol noto'g'ri", 'Введите имя пользователя и пароль': "Username va parolni kiriting",
+
+  // Qidiruv va navigatsiya
+  'Поиск людей по @username': "Odamlarni @username bo'yicha qidirish", 'Люди': "Odamlar",
+  'Без @ ищем каналы, чаты, приложения и посты':
+    "@siz kanallar, chatlar, ilovalar va postlarni qidiramiz",
+  'Каналы': "Kanallar", 'Приложения': "Ilovalar", 'Посты': "Postlar", 'Недавние': "Yaqinda",
+  'Очистить': "Tozalash", 'Быстрый доступ': "Tezkor kirish", 'Личный чат': "Shaxsiy chat",
+  'Начните с @, чтобы искать людей. Без @ ищем каналы и посты.':
+    "Odamlarni qidirish uchun @ bilan boshlang. @siz kanallar va postlarni qidiramiz.",
+  'Введите минимум 2 символа': "Kamida 2 ta belgi kiriting",
+  'Поиск публичных каналов и групп без @.': "Ommaviy kanallar va guruhlarni @siz qidirish.",
+  'Каналы не найдены': "Kanallar topilmadi",
+  'Попробуйте другое название или username без @.':
+    "Boshqa nom yoki @siz username sinab ko'ring.",
+  'Приложения не найдены': "Ilovalar topilmadi",
+  'Попробуйте «Premium», «Контакты» или «Настройки».':
+    "«Premium», «Kontaktlar» yoki «Sozlamalar»ni sinab ko'ring.",
+  'Введите @username': "@username kiriting",
+  'Например: @ibo_uz или @developer.': "Masalan: @ibo_uz yoki @developer.",
+  'Проверьте @username или пригласите друга.': "@username ni tekshiring yoki do'stni taklif qiling.",
+  'Встроенный помощник': "O'rnatilgan yordamchi", 'Заметки и файлы': "Eslatmalar va fayllar",
+  'Найти людей и начать чат': "Odamlarni topish va chat boshlash",
+  'Профиль, приватность и данные': "Profil, maxfiylik va ma'lumotlar",
+  'Новая группа или канал': "Yangi guruh yoki kanal", 'Создать чат': "Chat yaratish",
+  'Избранное': "Sevimlilar", 'Ваши заметки и файлы': "Eslatmalaringiz va fayllaringiz",
+  'Новое сообщение': "Yangi xabar", 'Новая группа': "Yangi guruh", 'Новый канал': "Yangi kanal",
+  'Создать группу или канал': "Guruh yoki kanal yaratish", 'Канал недоступен':
+    "Kanal mavjud emas", 'Канал не найден': "Kanal topilmadi",
+  'подписчиков': "obunachilar", 'участников': "a'zolar",
+  'Тема': "Mavzu", 'Нет подключения': "Ulanish yo'q",
+  'TELEIBO продолжит работать с сохранёнными чатами.':
+    "TELEIBO saqlangan chatlar bilan ishlashda davom etadi.",
+  'Нет связи с сервером': "Server bilan aloqa yo'q",
+  'Открыты сохранённые чаты. Сообщения отправятся позже.':
+    "Saqlangan chatlar ochildi. Xabarlar keyinroq yuboriladi.",
+
+  // Xotira
+  'использовано': "ishlatilgan", 'Очистить кэш': "Keshni tozalash",
+  'По типам файлов': "Fayl turlari bo'yicha", 'Файлов пока нет': "Hozircha fayllar yo'q",
+  'Голосовые': "Ovozli", 'Аудио': "Audio", 'Файлы': "Fayllar", 'Стикеры': "Stikerlar",
+  'Другое': "Boshqa",
+  'Кэш можно очистить в любой момент. Сообщения и профиль останутся на месте.':
+    "Keshni istalgan vaqtda tozalash mumkin. Xabarlar va profil saqlanadi.",
+
 };

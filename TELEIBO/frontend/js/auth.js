@@ -111,10 +111,11 @@ function loginForm() {
   return `
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" data-mode="login">${esc(t('Вход'))}</button>
+      <button type="button" class="auth-tab" data-mode="phone">${esc(t('По номеру'))}</button>
       <button type="button" class="auth-tab" data-mode="register">${esc(t('Регистрация'))}</button>
     </div>
     <h1 class="auth-title">${esc(t('С возвращением'))}</h1>
-    <p class="auth-sub">${esc(t('Войдите по имени пользователя и паролю. Телефон не нужен.'))}</p>
+    <p class="auth-sub">${esc(t('Войдите по имени пользователя или номеру телефона.'))}</p>
     <form class="auth-form" id="login-form" novalidate>
       <div class="field">
         <label for="login-username">${esc(t('Имя пользователя'))}</label>
@@ -144,10 +145,49 @@ function loginForm() {
   `;
 }
 
+function phoneForm() {
+  return `
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab" data-mode="login">${esc(t('Вход'))}</button>
+      <button type="button" class="auth-tab active" data-mode="phone">${esc(t('По номеру'))}</button>
+      <button type="button" class="auth-tab" data-mode="register">${esc(t('Регистрация'))}</button>
+    </div>
+    <h1 class="auth-title">${esc(t('Вход по номеру'))}</h1>
+    <p class="auth-sub">${esc(t('Введите номер, привязанный к аккаунту, и пароль.'))}</p>
+    <form class="auth-form" id="phone-form" novalidate>
+      <div class="field">
+        <label for="login-phone">${esc(t('Номер телефона'))}</label>
+        <div class="input-wrap">
+          ${icon('phone')}
+          <input class="input" id="login-phone" name="phone" type="tel" autocomplete="tel"
+            placeholder="+998 90 123 45 67" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="phone-password">${esc(t('Пароль'))}</label>
+        <div class="input-wrap">
+          ${icon('lock')}
+          <input class="input has-suffix" id="phone-password" name="password" type="password"
+            autocomplete="current-password" placeholder="••••••••" required>
+          <span class="suffix">
+            <button type="button" class="icon-btn sm" data-reveal="phone-password" aria-label="${escAttr(t('Показать пароль'))}">${icon('eye')}</button>
+          </span>
+        </div>
+      </div>
+      <div class="error-text" id="phone-error"></div>
+      <button type="submit" class="btn primary block">${esc(t('Войти'))}</button>
+    </form>
+    <div class="auth-alt">
+      ${esc(t('Нет номера?'))} <button type="button" data-mode="login">${esc(t('Войти по username'))}</button>
+    </div>
+  `;
+}
+
 function registerForm() {
   return `
     <div class="auth-tabs">
       <button type="button" class="auth-tab" data-mode="login">${esc(t('Вход'))}</button>
+      <button type="button" class="auth-tab" data-mode="phone">${esc(t('По номеру'))}</button>
       <button type="button" class="auth-tab active" data-mode="register">${esc(t('Регистрация'))}</button>
     </div>
     <h1 class="auth-title">${esc(t('Создать аккаунт'))}</h1>
@@ -176,6 +216,15 @@ function registerForm() {
           <span class="suffix" id="username-mark"></span>
         </div>
         <div class="hint" id="username-hint">${esc(t('Латиница, цифры и _ · от 3 до 24 символов'))}</div>
+      </div>
+      <div class="field">
+        <label for="reg-phone">${esc(t('Номер телефона'))} <span class="muted small">${esc(t('необязательно'))}</span></label>
+        <div class="input-wrap">
+          ${icon('phone')}
+          <input class="input" id="reg-phone" name="phone" type="tel" autocomplete="tel"
+            placeholder="+998 90 123 45 67">
+        </div>
+        <div class="hint">${esc(t('Позволит входить по номеру и паролю.'))}</div>
       </div>
       <div class="field">
         <label for="reg-password">${esc(t('Пароль'))}</label>
@@ -336,6 +385,8 @@ function bindForm() {
 
   const login = qs('#login-form');
   if (login) login.addEventListener('submit', submitLogin);
+  const phone = qs('#phone-form');
+  if (phone) phone.addEventListener('submit', submitPhone);
   const register = qs('#register-form');
   if (register) register.addEventListener('submit', submitRegister);
   const recover = qs('#recover-form');
@@ -441,6 +492,45 @@ async function submitLogin(event) {
   }
 }
 
+async function submitPhone(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const errorNode = qs('#phone-error');
+  const phone = form.phone.value.trim();
+  const password = form.password.value;
+  errorNode.textContent = '';
+  if (!phone || phone.replace(/\D/g, '').length < 7) {
+    errorNode.textContent = t('Введите номер телефона');
+    return;
+  }
+  if (!password) {
+    errorNode.textContent = t('Введите пароль');
+    return;
+  }
+  setBusy(button, true);
+  try {
+    const result = await api.loginPhone(phone, password);
+    saveToken(result.token);
+    rememberAccount(result.me, result.token);
+    if (switching) {
+      history.replaceState(null, '', '#/chats');
+      location.reload();
+      return;
+    }
+    emit('auth:success', result.me);
+  } catch (error) {
+    errorNode.textContent = error.code === 'invalid_credentials'
+      ? t('Неверный номер или пароль')
+      : error.code === 'invalid_phone'
+        ? t('Неверный формат номера')
+        : errorTextSafe(error);
+    toastError(error, t('Не удалось войти'));
+  } finally {
+    setBusy(button, false);
+  }
+}
+
 function errorTextSafe(error) {
   if (!error) return t('Что-то пошло не так');
   if (error.code === 'network') return t('Ошибка сети. Проверьте соединение.');
@@ -454,6 +544,7 @@ async function submitRegister(event) {
   const errorNode = qs('#register-error');
   const name = form.name.value.trim();
   const username = form.username.value.trim().toLowerCase();
+  const phone = form.phone ? form.phone.value.trim() : '';
   const password = form.password.value;
   errorNode.textContent = '';
   if (!name) { errorNode.textContent = t('Введите имя'); return; }
@@ -462,7 +553,7 @@ async function submitRegister(event) {
   if (usernameState && usernameState.available === false) { errorNode.textContent = t('Это имя уже занято'); return; }
   setBusy(button, true);
   try {
-    const result = await api.register({ name, username, password, device_name: 'TELEIBO Web' }, avatarFile);
+    const result = await api.register({ name, username, phone, password, device_name: 'TELEIBO Web' }, avatarFile);
     saveToken(result.token);
     rememberAccount(result.me, result.token);
     if (switching) {
@@ -509,7 +600,10 @@ async function submitRecover(event) {
 }
 
 function authCard() {
-  const body = mode === 'register' ? registerForm() : mode === 'recover' ? recoverForm() : loginForm();
+  const body = mode === 'register'
+    ? registerForm()
+    : mode === 'recover' ? recoverForm()
+      : mode === 'phone' ? phoneForm() : loginForm();
   return `
     <div class="auth-screen">
       ${brandSide()}
@@ -547,7 +641,9 @@ function renderForm(next) {
   mode = next;
   const body = qs('#auth-body');
   if (!body) { mount(); return; }
-  body.innerHTML = next === 'register' ? registerForm() : loginForm();
+  body.innerHTML = next === 'register'
+    ? registerForm()
+    : next === 'phone' ? phoneForm() : loginForm();
   bindForm();
 }
 

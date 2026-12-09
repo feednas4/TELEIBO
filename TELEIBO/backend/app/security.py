@@ -96,3 +96,19 @@ def valid_username(username: str) -> bool:
 
 def normalize_username(username: str) -> str:
     return (username or "").strip().lstrip("@").lower()
+
+
+def normalize_phone(phone: str) -> str:
+    """Keep an optional leading + and digits only, e.g. +998 90 123-45-67 -> +998901234567."""
+    raw = (phone or "").strip()
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if not digits:
+        return ""
+    if raw.startswith("+") or len(digits) > 12:
+        return f"+{digits}"
+    return digits
+
+
+def valid_phone(phone: str) -> bool:
+    digits = normalize_phone(phone).lstrip("+")
+    return 7 <= len(digits) <= 15

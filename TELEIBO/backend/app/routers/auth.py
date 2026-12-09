@@ -11,8 +11,8 @@ from ..database import get_db
 from ..deps import Auth, get_auth
 from ..models import AuthSession, Chat, ChatMember, Message, User, utcnow
 from ..security import (
-    create_access_token, hash_secret, normalize_code, normalize_username, public_id,
-    sha256, valid_username, verify_secret,
+    create_access_token, hash_secret, normalize_code, normalize_phone, normalize_username,
+    public_id, sha256, valid_phone, valid_username, verify_secret,
 )
 from ..services import (
     ensure_username_available, get_user, me_payload, user_brief,
@@ -29,7 +29,8 @@ RESERVED = {
 
 
 class LoginBody(BaseModel):
-    username: str
+    username: str | None = None
+    phone: str | None = None
     password: str
     device_name: str | None = None
 
@@ -83,16 +84,24 @@ async def register(
     name: str = Form(...),
     username: str = Form(...),
     password: str = Form(...),
+    phone: str | None = Form(default=None),
     device_name: str | None = Form(default=None),
     avatar: UploadFile | None = File(default=None),
     db: Session = Depends(get_db),
 ):
     name, username = _validate_registration(name, username, password)
     ensure_username_available(db, username)
+    normalized_phone = normalize_phone(phone) if phone else None
+    if normalized_phone:
+        if not valid_phone(normalized_phone):
+            raise HTTPException(400, "invalid_phone")
+        if db.query(User.id).filter(User.phone == normalized_phone).first():
+            raise HTTPException(409, "phone_taken")
     user = User(
         public_id="pending",
         name=name,
         username=username,
+        phone=normalized_phone,
         password_hash=hash_secret(password),
         bio="",
     )
@@ -149,8 +158,18 @@ async def register(
 
 @router.post("/login")
 def login(body: LoginBody, request: Request, db: Session = Depends(get_db)):
-    username = normalize_username(body.username)
-    user = db.query(User).filter(User.username == username).first()
+    user = None
+    if body.phone:
+        phone = normalize_phone(body.phone)
+        if not valid_phone(phone):
+            raise HTTPException(400, "invalid_phone")
+        digits = phone.lstrip("+")
+        user = db.query(User).filter(User.phone.in_({phone, digits, f"+{digits}"})).first()
+        if user is None and len(digits) >= 7:
+            user = db.query(User).filter(User.phone.like(f"%{digits}")).order_by(User.id).first()
+    if user is None and body.username:
+        username = normalize_username(body.username)
+        user = db.query(User).filter(User.username == username).first()
     if not user or user.is_deleted or not verify_secret(body.password, user.password_hash):
         raise HTTPException(401, "invalid_credentials")
     token, session = _create_session(db, user, request, body.device_name)

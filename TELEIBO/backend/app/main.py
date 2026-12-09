@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect, text
 
 from .config import FRONTEND_DIR, UPLOAD_DIR, settings
 from .database import Base, SessionLocal, engine
@@ -43,9 +44,28 @@ def _rate_ok(key: str, limit: int, window: int) -> bool:
     return True
 
 
+def _migrate_schema() -> None:
+    """Lightweight migrations for existing SQLite databases.
+
+    ``create_all`` never alters existing tables, so new columns must be added
+    explicitly. Every statement is idempotent.
+    """
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("users")}
+    with engine.begin() as conn:
+        if "phone" not in columns:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone VARCHAR(32)"))
+        conn.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_phone ON users (phone)"
+        ))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _migrate_schema()
     db = SessionLocal()
     try:
         seed_defaults(db)

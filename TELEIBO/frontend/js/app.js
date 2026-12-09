@@ -1,7 +1,7 @@
 // TELEIBO — application bootstrap: shell, routing, appearance and realtime.
 import {
   state, on, emit, loadToken, saveToken, clearAuth, getChat, removeChat, totalUnread,
-  rememberAccount, forgetAccount, forgetAccountByToken,
+  rememberAccount, forgetAccount, forgetAccountByToken, readJSON, storeJSON,
 } from './state.js';
 import { api, socketUrl } from './api.js';
 import { icon, logo } from './icons.js';
@@ -26,6 +26,8 @@ import {
   lockHiddenChats, renderHiddenView, renderSettingsView, saveSettings,
   openStickerManager,
 } from './panels.js';
+import { renderContactsView, renderProfileView } from './views.js';
+import { bindStoryStrip, refreshStoryStrip, setNetworkHint } from './stories.js';
 import { loadStickers } from './emoji.js';
 
 let shellBound = false;
@@ -95,10 +97,12 @@ function bindZoomGuard() {
 function updateRailLabels() {
   const map = {
     chats: t('Чаты'),
+    contacts: t('Контакты'),
+    settings: t('Настройки'),
+    profile: t('Профиль'),
     calls: t('Звонки'),
     archive: t('Архив'),
     hidden: t('Скрытые чаты'),
-    settings: t('Настройки'),
     theme: t('Сменить тему'),
   };
   qsa('[data-nav]').forEach((node) => {
@@ -107,6 +111,8 @@ function updateRailLabels() {
     node.setAttribute('aria-label', map[key]);
     const tip = node.querySelector('.rail-tip');
     if (tip) tip.textContent = map[key];
+    const label = node.querySelector('.rail-label');
+    if (label) label.textContent = map[key];
     if (node.dataset.nav === 'settings') node.title = map[key];
   });
   const theme = qs('[data-theme-toggle]');
@@ -190,7 +196,8 @@ function updateDocumentTitle() {
 function railButton(nav, iconName, label, badgeKey = '', extraClass = '') {
   return `
     <button type="button" class="rail-btn${extraClass ? ` ${extraClass}` : ''}" data-nav="${nav}" aria-label="${escAttr(label)}">
-      ${icon(iconName)}
+      <span class="rail-ic">${icon(iconName)}</span>
+      <span class="rail-label">${esc(label)}</span>
       <span class="rail-tip">${esc(label)}</span>
       ${badgeKey ? `<span class="badge-dot" data-badge="${badgeKey}" hidden></span>` : ''}
     </button>
@@ -206,20 +213,16 @@ function renderShell() {
         <button type="button" class="rail-logo" data-nav="chats" aria-label="TELEIBO">${logo()}</button>
         <div class="rail-nav">
           ${railButton('chats', 'message-square', t('Чаты'), 'unread')}
-          ${railButton('calls', 'phone', t('Звонки'))}
-          ${railButton('archive', 'archive', t('Архив'), 'archive')}
-          ${railButton('hidden', 'lock', t('Скрытые чаты'), 'hidden')}
-          ${railButton('settings', 'settings', t('Настройки'), '', 'rail-mobile-only')}
+          ${railButton('contacts', 'users', t('Контакты'))}
+          ${railButton('settings', 'settings', t('Настройки'))}
+          ${railButton('profile', 'user', t('Профиль'))}
         </div>
         <span class="rail-spacer"></span>
         <span class="rail-sep"></span>
-        <button type="button" class="rail-btn" data-theme-toggle aria-label="${escAttr(t('Сменить тему'))}">
+        <button type="button" class="rail-btn rail-theme" data-theme-toggle aria-label="${escAttr(t('Сменить тему'))}">
           ${icon('moon')}
+          <span class="rail-label">${esc(t('Тема'))}</span>
           <span class="rail-tip">${esc(t('Сменить тему'))}</span>
-        </button>
-        <button type="button" class="rail-me" data-nav="settings" id="rail-me" title="${escAttr(t('Настройки'))}">
-          <span id="rail-avatar"></span>
-          <span class="me-dot"></span>
         </button>
       </nav>
       <aside class="sidebar" id="sidebar"></aside>
@@ -326,7 +329,10 @@ function navigate(path) {
 async function applyRoute() {
   if (!state.me) return;
   const route = parseRoute();
-  const views = { chats: 'chats', calls: 'calls', archive: 'archive', hidden: 'hidden', settings: 'settings' };
+  const views = {
+    chats: 'chats', calls: 'calls', archive: 'archive', hidden: 'hidden',
+    settings: 'settings', contacts: 'contacts', profile: 'profile',
+  };
   closeAllLayers();
 
   if (route.name === 'chat' && route.id) {
@@ -350,7 +356,11 @@ async function applyRoute() {
 
   closeChat(true);
 
-  if (view === 'calls') {
+  if (view === 'contacts') {
+    await renderContactsView();
+  } else if (view === 'profile') {
+    await renderProfileView();
+  } else if (view === 'calls') {
     await renderCallsView();
   } else if (view === 'archive') {
     await renderArchiveView();
@@ -410,6 +420,8 @@ function connectSocket() {
     if (current !== socket) return;
     reconnectAttempt = 0;
     state.wsReady = true;
+    setNetworkHint('');
+    refreshStoryStrip();
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       wsSend({ type: 'ping', t: Date.now() });
@@ -559,6 +571,7 @@ async function startApp(me) {
   state.hasPin = Boolean(me.has_pin);
   state.sessionId = me.session_id || null;
   state.ready = true;
+  storeJSON('cache.me', me);
 
   applyAppearance();
   if (!shellBound) {
@@ -575,11 +588,14 @@ async function startApp(me) {
   updateRailAvatar();
   renderSidebar();
   updateBadges();
-  await refreshChats();
+  await refreshChats({ timeout: 5000 });
   renderChatList();
   updateBadges();
   loadStickers().catch(() => {});
-  connectSocket();
+  if (!(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    connectSocket();
+  }
+  refreshStoryStrip();
 
   if (!location.hash || location.hash === '#') {
     history.replaceState(null, '', '#/chats');
@@ -677,6 +693,8 @@ function bindShellEvents() {
   window.addEventListener('hashchange', () => { applyRoute().catch(() => {}); });
 
   on('view:chats', () => navigate('/chats'));
+  on('view:contacts', () => navigate('/contacts'));
+  on('view:profile', () => navigate('/profile'));
   on('view:calls', () => navigate('/calls'));
   on('view:archive', () => navigate('/archive'));
   on('view:hidden', () => navigate('/hidden'));
@@ -705,6 +723,7 @@ function bindShellEvents() {
       state.privacy = payload.privacy || state.privacy;
       state.hasPin = Boolean(payload.has_pin);
       rememberAccount(payload, state.token);
+      storeJSON('cache.me', payload);
       applyAppearance();
       updateRailAvatar();
       renderSidebar();
@@ -799,6 +818,27 @@ function bindViewportHeight() {
   });
 }
 
+// ---- Network ---------------------------------------------------------------
+function bindNetworkState() {
+  window.addEventListener('offline', () => {
+    setNetworkHint('offline');
+    refreshStoryStrip();
+    toast(t('Нет подключения'), t('TELEIBO продолжит работать с сохранёнными чатами.'), 'error', 3200);
+  });
+  window.addEventListener('online', () => {
+    setNetworkHint('connecting');
+    refreshStoryStrip();
+    if (state.me) {
+      refreshChats().catch(() => {});
+      connectSocket();
+    }
+    setTimeout(() => {
+      setNetworkHint('');
+      refreshStoryStrip();
+    }, 1600);
+  });
+}
+
 // ---- Boot ------------------------------------------------------------------
 async function boot() {
   if (booted) return;
@@ -809,8 +849,20 @@ async function boot() {
   bindZoomGuard();
   bindViewportHeight();
   bindShellEvents();
+  bindNetworkState();
   if (!state.token) {
     renderAuth('login');
+    hideBoot();
+    return;
+  }
+  const cachedMe = readJSON('cache.me', null);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false && cachedMe?.user) {
+    try {
+      setNetworkHint('offline');
+      await startApp(cachedMe);
+    } catch {
+      renderAuth('login');
+    }
     hideBoot();
     return;
   }
@@ -818,11 +870,24 @@ async function boot() {
     const me = await api.me();
     saveToken(state.token);
     rememberAccount(me, state.token);
+    storeJSON('cache.me', me);
     await startApp(me);
   } catch (error) {
     if (error && error.status === 401) {
       forgetAccountByToken(bootToken);
       renderAuth('login');
+    } else if (cachedMe?.user) {
+      // The server can be asleep or the network can drop. Never lose the
+      // account: launch the cached shell and let the user keep reading.
+      await startApp(cachedMe);
+      setNetworkHint('offline');
+      refreshStoryStrip();
+      toast(
+        t('Нет связи с сервером'),
+        t('Открыты сохранённые чаты. Сообщения отправятся позже.'),
+        'error',
+        4200,
+      );
     } else {
       renderAuth('login');
       toast(
@@ -835,6 +900,16 @@ async function boot() {
     hideBoot();
   }
 }
+
+// ---- Offline shell ---------------------------------------------------------
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+registerServiceWorker();
 
 boot().catch((error) => {
   hideBoot();

@@ -13,6 +13,10 @@ import {
 } from './ui.js';
 import { startCall } from './calls.js';
 import { loadStickers, invalidateStickers } from './emoji.js';
+import {
+  displayName, developerChip, premiumChip, isDeveloper, isPremium, openPremiumPanel, ownedKeyIds, KEY_PRODUCTS,
+} from './premium.js';
+import { openStoryCamera } from './stories.js';
 
 let hiddenTimer = null;
 let hiddenActivityBound = false;
@@ -260,9 +264,10 @@ export function openProfile(userId) {
         <div class="profile-hero">
           ${avatar({ ...user, kind: 'user', name: user.name }, { online })}
           <div class="ph-main">
-            <div class="ph-name">${esc(user.name || t('Без имени'))}</div>
+            <div class="ph-name">${displayName(user)}</div>
             <div class="ph-username">@${esc(user.username || '')} · ${esc(status)}</div>
             <div class="ph-id">${esc(user.public_id || '')}</div>
+            ${(premiumChip(user) || developerChip(user)) ? `<div class="ph-chips">${premiumChip(user)}${developerChip(user)}</div>` : ''}
           </div>
         </div>
         ${user.bio ? `<div class="profile-bio">${esc(user.bio)}</div>` : ''}
@@ -1548,22 +1553,34 @@ export async function renderSettingsView() {
       </div>
       <div class="view-body">
         <div class="view-inner settings-inner">
-          <button class="settings-profile" data-settings-action="profile">
+          <button class="settings-profile ${isDeveloper(user) ? 'developer' : ''}" data-settings-action="profile">
             ${avatar({ ...user, kind: 'user' })}
             <span class="sp-main">
-              <span class="sp-name">${esc(user.name || t('Без имени'))}</span>
+              <span class="sp-name">${displayName(user, { premium: false, developer: false })}</span>
               <span class="sp-sub">@${esc(user.username || '')} · ${esc(user.public_id || '')}</span>
+              <span class="sp-chips">
+                ${premiumChip(user)}
+                ${developerChip(user)}
+                <span class="mini-chip">${icon('camera', 'sm')}${esc(t('Истории'))}</span>
+              </span>
             </span>
             ${icon('edit', 'sm muted-2')}
           </button>
 
           ${settingsGroup('Аккаунт', [
             settingsRow({ icon: 'user', label: 'Профиль', sub: 'Имя, username, фото и описание', action: 'profile' }),
+            settingsRow({ icon: 'phone', label: 'Номер телефона', sub: state.me?.phone ? t('Номер привязан к аккаунту') : t('Добавьте номер для входа'), value: state.me?.phone || t('Не указан'), action: 'phone' }),
             settingsRow({ icon: 'refresh', label: 'Сменить аккаунт', sub: 'Сохранённые аккаунты и вход в другой', action: 'switch-account' }),
             settingsRow({ icon: 'key', label: 'Сменить пароль', sub: 'Пароль защищает вход в аккаунт', action: 'password' }),
             settingsRow({ icon: 'smartphone', label: 'Активные сеансы', sub: 'Устройства, где открыт аккаунт', action: 'sessions' }),
             settingsRow({ icon: 'shield-check', label: 'Код восстановления', sub: state.me?.has_recovery ? 'Код восстановления активен' : 'Код не задан', action: 'recovery-info' }),
             settingsRow({ icon: 'trash', label: 'Удалить аккаунт', sub: 'Безвозвратно удалить профиль и данные', action: 'delete-account', danger: true }),
+          ])}
+
+          ${settingsGroup('Premium и ключи', [
+            settingsRow({ icon: 'crown', label: 'Premium', sub: isDeveloper(user) ? 'Разработчик: Premium навсегда и все ключи' : 'Оформление, статус и возможности', value: isDeveloper(user) ? t('Разработчик') : isPremium(user) ? t('Активен') : t('Купить'), action: 'premium' }),
+            settingsRow({ icon: 'key', label: 'Мои ключи', sub: `${ownedKeyIds(user).length} ${t('из')} ${KEY_PRODUCTS.length}`, value: isDeveloper(user) ? t('Все') : '', action: 'premium-keys' }),
+            settingsRow({ icon: 'camera', label: 'Мои истории', sub: 'Выложить фото и открыть камеру', action: 'stories' }),
           ])}
 
           ${settingsGroup('Приватность', [
@@ -1629,12 +1646,9 @@ export async function renderSettingsView() {
           ])}
 
           ${settingsGroup('Данные и память', [
+            settingsRow({ icon: 'archive', label: 'Архив', sub: 'Чаты, убранные из общего списка', value: String(state.counts?.archive || ''), action: 'archive' }),
             settingsRow({ icon: 'hard-drive', label: 'Хранилище', sub: 'Загрузки и кэш', value: '', action: 'storage', id: 'storage-row' }),
             settingsRow({ icon: 'trash', label: 'Очистить кэш', sub: 'Удалить неиспользуемые загруженные файлы', action: 'storage-clean' }),
-          ])}
-
-          ${settingsGroup('AI', [
-            settingsRow({ icon: 'sparkles', label: 'TELEIBO AI', sub: 'Помощник, перевод и краткое содержание', value: '', action: 'ai-info', id: 'ai-row' }),
           ])}
 
           ${settingsGroup('О приложении', [
@@ -1719,21 +1733,16 @@ export async function renderSettingsView() {
     if (sub) sub.textContent = `${storage.files || 0} ${t('файлов')}`;
   }).catch(() => {});
 
-  api.get('/ai/status').then((status) => {
-    state.aiStatus = status;
-    const row = qs('#ai-row');
-    if (!row) return;
-    const valueNode = row.querySelector('.sr-value');
-    if (valueNode) valueNode.textContent = status.provider || '';
-    const sub = row.querySelector('.sr-sub');
-    if (sub) sub.textContent = `${status.mode === 'offline' ? t('Локальный режим') : t('Облачный режим')} · ${status.model || ''}`;
-  }).catch(() => {});
 }
 
 async function handleSettingsAction(action) {
   if (!action) return;
   if (action === 'profile') editProfileModal();
   else if (action === 'switch-account') emit('auth:switch');
+  else if (action === 'premium') openPremiumPanel();
+  else if (action === 'premium-keys') openPremiumPanel({ tab: 'owned' });
+  else if (action === 'stories') openStoryCamera();
+  else if (action === 'phone') phoneModal();
   else if (action === 'password') changePasswordModal();
   else if (action === 'sessions') sessionsModal();
   else if (action === 'delete-account') deleteAccountModal();
@@ -1745,6 +1754,8 @@ async function handleSettingsAction(action) {
     renderSettingsView();
   } else if (action === 'storage') {
     storageModal();
+  } else if (action === 'archive') {
+    emit('view:archive');
   } else if (action === 'storage-clean') {
     try {
       const result = await api.post('/users/me/storage/clean');
@@ -1804,6 +1815,55 @@ async function handleSettingsAction(action) {
       body: `<p class="confirm-text">${esc(t('Код восстановления был показан при регистрации. С его помощью можно сбросить пароль. Если вы потеряли код, восстановление недоступно — это ограничение безопасности.'))}</p>`,
     });
   }
+}
+
+function phoneModal() {
+  const current = state.me?.phone || '';
+  const modal = openModal({
+    title: t('Номер телефона'),
+    icon: 'phone',
+    body: `
+      <div class="form-stack">
+        <div class="inline-note info">${icon('phone')}<span>${esc(t('Номер нужен для входа в аккаунт по телефону. Его не видно другим пользователям.'))}</span></div>
+        <div class="field">
+          <label>${esc(t('Номер телефона'))}</label>
+          <input class="input" type="tel" data-phone value="${escAttr(current)}" placeholder="+998 90 123 45 67" autocomplete="tel">
+        </div>
+        <div class="error-text" data-error></div>
+      </div>
+    `,
+    footer: `<button class="btn ghost" data-cancel>${esc(t('Отмена'))}</button><button class="btn primary" data-save>${esc(t('Сохранить'))}</button>`,
+  });
+  const errorNode = modal.body.querySelector('[data-error]');
+  const save = modal.footer.querySelector('[data-save]');
+  save.addEventListener('click', async () => {
+    const phone = modal.body.querySelector('[data-phone]').value.trim();
+    errorNode.textContent = '';
+    if (!phone) { errorNode.textContent = t('Введите номер телефона'); return; }
+    setBusy(save, true);
+    try {
+      const result = await api.patch('/users/me', { phone });
+      state.me = result;
+      storeMe(result);
+      emit('me:update', result);
+      modal.close();
+      toast(t('Номер сохранён'), '', 'ok', 1800);
+      renderSettingsView();
+    } catch (error) {
+      errorNode.textContent = error.code === 'phone_taken'
+        ? t('Этот номер уже привязан к другому аккаунту')
+        : error.code === 'invalid_phone'
+          ? t('Неверный формат номера')
+          : t('Не удалось сохранить номер');
+    } finally {
+      setBusy(save, false);
+    }
+  });
+  modal.footer.querySelector('[data-cancel]').addEventListener('click', () => modal.close());
+}
+
+function storeMe(payload) {
+  try { localStorage.setItem('teleibo.cache.me', JSON.stringify(payload)); } catch { /* ignore */ }
 }
 
 function changePasswordModal() {
@@ -2031,27 +2091,91 @@ function pinSettingsModal() {
   render();
 }
 
+const STORAGE_KINDS = {
+  photo: { label: 'Фото', icon: 'image', color: '#3b82f6' },
+  video: { label: 'Видео', icon: 'video', color: '#8b5cf6' },
+  voice: { label: 'Голосовые', icon: 'mic', color: '#f97316' },
+  audio: { label: 'Аудио', icon: 'music', color: '#eab308' },
+  file: { label: 'Файлы', icon: 'file', color: '#14b8a6' },
+  sticker: { label: 'Стикеры', icon: 'sticker', color: '#ec4899' },
+  other: { label: 'Другое', icon: 'hard-drive', color: '#6b7280' },
+};
+
 async function storageModal() {
   const modal = openModal({
     title: t('Хранилище'),
     icon: 'hard-drive',
+    wide: true,
+    className: 'storage-modal',
     body: `<div class="search-hint"><span class="spinner"></span></div>`,
   });
   try {
     const storage = await api.get('/users/me/storage');
-    const kinds = Object.entries(storage.by_kind || {});
+    const byKind = storage.by_kind || {};
+    const total = Number(storage.bytes || 0);
+    const limit = Number(storage.limit_bytes || 1);
+    const entries = Object.entries(byKind)
+      .map(([kind, bytes]) => {
+        const meta = STORAGE_KINDS[kind] || STORAGE_KINDS.other;
+        return { kind, bytes: Number(bytes || 0), ...meta };
+      })
+      .filter((item) => item.bytes > 0)
+      .sort((a, b) => b.bytes - a.bytes);
+    let angle = 0;
+    const segments = entries.map((item) => {
+      const share = total ? (item.bytes / total) * 360 : 0;
+      const start = angle;
+      angle += share;
+      return `${item.color} ${start}deg ${angle}deg`;
+    });
+    if (!segments.length) segments.push(`${STORAGE_KINDS.other.color} 0deg 360deg`);
+    const donut = `conic-gradient(from -90deg, ${segments.join(', ')})`;
+    const usedPct = Math.min(100, (total / limit) * 100);
     modal.body.innerHTML = `
-      <div class="form-stack">
-        <div class="storage-total">
-          <span class="st-value">${esc(formatSize(storage.bytes || 0))}</span>
-          <span class="st-sub">${esc(t('из'))} ${esc(formatSize(storage.limit_bytes || 0))} · ${storage.files || 0} ${esc(t('файлов'))}</span>
+      <div class="storage-layout">
+        <div class="storage-overview">
+          <div class="storage-donut" style="--donut:${donut}">
+            <div class="storage-donut-hole">
+              <strong>${esc(formatSize(total))}</strong>
+              <span>${esc(t('использовано'))}</span>
+            </div>
+          </div>
+          <div class="storage-total">
+            <span class="st-value">${esc(formatSize(total))}</span>
+            <span class="st-sub">${esc(t('из'))} ${esc(formatSize(limit))} · ${storage.files || 0} ${esc(t('файлов'))}</span>
+          </div>
+          <div class="storage-bar"><span style="width:${usedPct}%"></span></div>
+          <button type="button" class="btn ghost sm storage-clean" data-storage-clean>${icon('trash', 'sm')}<span>${esc(t('Очистить кэш'))}</span></button>
         </div>
-        <div class="storage-bar"><span style="width:${Math.min(100, ((storage.bytes || 0) / (storage.limit_bytes || 1)) * 100)}%"></span></div>
-        <div class="profile-meta">
-          ${kinds.length ? kinds.map(([kind, bytes]) => `<div class="meta-row">${icon('file')}<span class="mr-label">${esc(kind)}</span><span class="mr-value">${esc(formatSize(bytes))}</span></div>`).join('') : `<div class="empty-mini">${esc(t('Файлов пока нет'))}</div>`}
+        <div class="storage-breakdown">
+          <div class="storage-breakdown-head">
+            <span>${esc(t('По типам файлов'))}</span>
+            <span>${entries.length}</span>
+          </div>
+          ${entries.length ? entries.map((item) => `
+            <div class="storage-row">
+              <span class="storage-ic" style="--cat:${item.color}">${icon(item.icon, 'sm')}</span>
+              <span class="storage-name">${esc(t(item.label))}</span>
+              <span class="storage-size">${esc(formatSize(item.bytes))}</span>
+              <span class="storage-pct">${total ? Math.round((item.bytes / total) * 100) : 0}%</span>
+            </div>
+          `).join('') : `<div class="empty-mini">${esc(t('Файлов пока нет'))}</div>`}
+          <div class="storage-note">${icon('info', 'sm')}<span>${esc(t('Кэш можно очистить в любой момент. Сообщения и профиль останутся на месте.'))}</span></div>
         </div>
       </div>
     `;
+    const clean = modal.body.querySelector('[data-storage-clean]');
+    if (clean) {
+      clean.addEventListener('click', async () => {
+        setBusy(clean, true);
+        try {
+          const result = await api.post('/users/me/storage/clean');
+          toast(`${t('Очищено файлов')}: ${result.removed || 0}`, '', 'ok', 1800);
+          modal.close();
+          storageModal();
+        } catch (error) { toastError(error); setBusy(clean, false); }
+      });
+    }
   } catch (error) {
     modal.body.innerHTML = emptyState('alert', t('Не удалось загрузить хранилище'), error.message || '');
   }

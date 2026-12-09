@@ -14,6 +14,7 @@ import {
 } from './ui.js';
 import { openEmojiPicker, openStickerPicker, closePickers } from './emoji.js';
 import { openChatInfo, openProfile, openForward, openAiPanel } from './panels.js';
+import { developerChip, openKeyPicker, sendKeyToChat } from './premium.js';
 import { startCall } from './calls.js';
 
 let typingTimer = null;
@@ -213,7 +214,7 @@ function renderHeader() {
         { online: isDirect ? (peer.online || isOnline(peer.id)) : false },
       )}
       <div class="chat-head-text">
-        <div class="chat-title"><span class="truncate">${esc(chat.title || t('Без названия'))}</span></div>
+        <div class="chat-title"><span class="truncate">${esc(chat.title || t('Без названия'))}</span>${isDirect ? developerChip(peer) : ''}</div>
         <div class="chat-subtitle" id="chat-subtitle"></div>
       </div>
     </div>
@@ -222,7 +223,6 @@ function renderHeader() {
       ${isDirect ? `<button type="button" class="icon-btn call-btn" data-head="call-audio" title="${escAttr(t('Аудиозвонок'))}">${icon('phone')}</button>` : ''}
       ${isDirect ? `<button type="button" class="icon-btn call-btn desktop-only" data-head="call-video" title="${escAttr(t('Видеозвонок'))}">${icon('video')}</button>` : ''}
       <span class="divider-v"></span>
-      <button type="button" class="icon-btn" data-head="ai" title="${escAttr(t('AI-помощник'))}">${icon('sparkles')}</button>
       <button type="button" class="icon-btn" data-head="info" title="${escAttr(t('Информация'))}">${icon('info')}</button>
       <button type="button" class="icon-btn" data-head="more" title="${escAttr(t('Ещё'))}">${icon('more')}</button>
     </div>
@@ -292,7 +292,7 @@ function bindHeader() {
 function openHeaderMenu(chat, x, y) {
   contextMenu([
     { label: t('Поиск в чате'), icon: 'search', onClick: openChatSearch },
-    { label: t('AI-помощник'), icon: 'sparkles', onClick: () => openAiPanel(chat.id) },
+    { label: t('Отправить ключ'), icon: 'key', onClick: () => openKeyPicker(sendKeyToChat) },
     { sep: true },
     { label: chat.muted ? t('Включить звук') : t('Без звука'), icon: chat.muted ? 'bell' : 'bell-off', onClick: toggleMute },
     { label: t('Закреплённые сообщения'), icon: 'pin', onClick: openPinnedList },
@@ -1122,7 +1122,7 @@ function renderComposer() {
         <button type="button" class="icon-btn" data-attach title="${escAttr(t('Прикрепить'))}" aria-label="${escAttr(t('Прикрепить'))}">${icon('paperclip')}</button>
         <textarea class="composer-input" id="composer-input" rows="1" placeholder="${escAttr(t('Написать сообщение…'))}" maxlength="8000"></textarea>
         <div class="composer-actions">
-          <button type="button" class="icon-btn" data-ai title="${escAttr(t('AI-помощник'))}">${icon('sparkles')}</button>
+          <button type="button" class="icon-btn key-send-btn" data-key title="${escAttr(t('Отправить ключ'))}">${icon('key')}</button>
           <button type="button" class="icon-btn" data-emoji-btn title="${escAttr(t('Эмодзи'))}">${icon('smile')}</button>
           <button type="button" class="icon-btn" data-sticker-btn title="${escAttr(t('Стикеры'))}">${icon('sticker')}</button>
         </div>
@@ -1176,8 +1176,8 @@ function bindComposer() {
   if (emoji) emoji.addEventListener('click', () => openEmojiPicker(emoji, (value) => insertAtCursor(value)));
   const sticker = qs('[data-sticker-btn]');
   if (sticker) sticker.addEventListener('click', () => openStickerPicker(sticker, (item) => sendSticker(item)));
-  const ai = qs('[data-ai]');
-  if (ai) ai.addEventListener('click', () => openAiPanel(state.currentChatId));
+  const key = qs('[data-key]');
+  if (key) key.addEventListener('click', () => openKeyPicker(sendKeyToChat));
 }
 
 function autoGrow(input) {

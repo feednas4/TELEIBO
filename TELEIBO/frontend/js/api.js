@@ -51,6 +51,7 @@ export async function request(path, options = {}) {
     signal,
     silent401 = false,
     raw = false,
+    timeout = 0,
   } = options;
   const finalHeaders = auth ? authHeaders(headers, hidden) : { ...headers };
   let payload = body;
@@ -61,17 +62,27 @@ export async function request(path, options = {}) {
     payload = JSON.stringify(body);
   }
   let response;
+  let timer = null;
+  let controller = null;
+  let useSignal = signal;
+  if (timeout > 0 && !signal) {
+    controller = new AbortController();
+    useSignal = controller.signal;
+    timer = setTimeout(() => controller.abort(), timeout);
+  }
   try {
     response = await fetch(`${BASE}${path}`, {
       method,
       headers: finalHeaders,
       body: payload,
-      signal,
+      signal: useSignal,
       credentials: 'same-origin',
     });
   } catch (error) {
-    if (error && error.name === 'AbortError') throw error;
+    if (error && error.name === 'AbortError' && !controller) throw error;
     throw new ApiError(0, 'network', null);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   const data = await parseResponse(response);
   if (!response.ok) {
@@ -109,7 +120,11 @@ api.login = (username, password) => request('/auth/login', {
   method: 'POST', body: { username, password, device_name: 'TELEIBO Web' }, auth: false,
 });
 
-api.me = (options) => request('/auth/me', options);
+api.loginPhone = (phone, password) => request('/auth/login', {
+  method: 'POST', body: { phone, password, device_name: 'TELEIBO Web' }, auth: false,
+});
+
+api.me = (options) => request('/auth/me', { timeout: 5000, ...options });
 api.logout = () => request('/auth/logout', { method: 'POST' });
 api.checkUsername = (value) => request(`/auth/username?value=${encodeURIComponent(value)}`, { auth: false });
 

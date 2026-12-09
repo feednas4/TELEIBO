@@ -11,7 +11,8 @@ from ..database import get_db
 from ..deps import Auth, get_auth
 from ..models import Block, Chat, ChatMember, User, utcnow
 from ..security import (
-    create_hidden_token, hash_secret, normalize_username, valid_username, verify_secret,
+    create_hidden_token, hash_secret, normalize_phone, normalize_username,
+    valid_phone, valid_username, verify_secret,
 )
 from ..services import (
     blocked_between, ensure_username_available, get_user, me_payload, user_brief,
@@ -106,6 +107,7 @@ class ProfileBody(BaseModel):
     name: str | None = None
     username: str | None = None
     bio: str | None = None
+    phone: str | None = None
 
 
 @router.patch("/me")
@@ -118,6 +120,15 @@ def update_profile(body: ProfileBody, auth: Auth = Depends(get_auth), db: Sessio
         user.name = name
     if body.bio is not None:
         user.bio = body.bio.strip()[:280]
+    if body.phone is not None:
+        phone = normalize_phone(body.phone)
+        if phone and not valid_phone(phone):
+            raise HTTPException(400, "invalid_phone")
+        if phone and phone != user.phone:
+            taken = db.query(User.id).filter(User.phone == phone, User.id != user.id).first()
+            if taken:
+                raise HTTPException(409, "phone_taken")
+        user.phone = phone or None
     if body.username is not None:
         username = normalize_username(body.username)
         if username != user.username:

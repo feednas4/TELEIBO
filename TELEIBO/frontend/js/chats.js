@@ -1,6 +1,8 @@
 // TELEIBO — sidebar, chat list, global search, archive and new chat flows.
 import { api } from './api.js';
-import { state, emit, on, getChat, upsertChat, removeChat } from './state.js';
+import {
+  state, emit, on, getChat, upsertChat, removeChat, readJSON, storeJSON,
+} from './state.js';
 import { icon, logo } from './icons.js';
 import { t } from './i18n.js';
 import {
@@ -9,12 +11,24 @@ import {
   highlight, debounce, isMobile,
 } from './ui.js';
 import { ensurePin } from './panels.js';
+import { storyStripHtml, bindStoryStrip } from './stories.js';
+import { displayName, isDeveloper, openPremiumPanel } from './premium.js';
 
 let bound = false;
 let searchTab = 'chats';
-let searchResults = { users: [], messages: [] };
+let searchResults = { users: [], messages: [], channels: [] };
 let searchBusy = false;
 let searchSeq = 0;
+let searchActive = false;
+
+const RECENT_KEY = 'recentSearches';
+const SEARCH_APPS = [
+  { id: 'premium', title: 'Premium и ключи', sub: 'Оформление, статус и возможности', icon: 'crown', action: 'premium' },
+  { id: 'contacts', title: 'Контакты', sub: 'Найти людей и начать чат', icon: 'users', action: 'contacts' },
+  { id: 'settings', title: 'Настройки', sub: 'Профиль, приватность и данные', icon: 'settings', action: 'settings' },
+  { id: 'new', title: 'Новая группа или канал', sub: 'Создать чат', icon: 'plus-circle', action: 'new' },
+  { id: 'saved', title: 'Избранное', sub: 'Ваши заметки и файлы', icon: 'bookmark', action: 'saved' },
+];
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -32,6 +46,20 @@ export function initChats() {
     sidebar.addEventListener('click', onSidebarClick);
     sidebar.addEventListener('contextmenu', onSidebarContext);
     sidebar.addEventListener('input', onSidebarInput);
+    sidebar.addEventListener('focusin', (event) => {
+      if (event.target.id !== 'global-search') return;
+      if (searchActive) return;
+      searchActive = true;
+      if (!state.search) renderChatList();
+    });
+    sidebar.addEventListener('focusout', (event) => {
+      if (event.target.id !== 'global-search') return;
+      setTimeout(() => {
+        if (document.activeElement?.id === 'global-search') return;
+        searchActive = false;
+        if (!state.search) renderChatList();
+      }, 140);
+    });
   }
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -56,8 +84,8 @@ export function renderSidebar() {
   const sidebar = qs('#sidebar');
   if (!sidebar) return;
   const unread = state.chats.reduce((sum, chat) => sum + (chat.unread || 0), 0);
-  const counts = state.counts || { main: 0, archive: 0, hidden: 0 };
   sidebar.innerHTML = `
+    ${storyStripHtml()}
     <div class="sidebar-head">
       <div class="sidebar-title-row">
         <h1 class="sidebar-title">${esc(t('Сообщения'))}${unread ? `<span class="count">${unread}</span>` : ''}</h1>
@@ -82,20 +110,8 @@ export function renderSidebar() {
       </div>
     </div>
     <div class="chat-scroll" id="chat-scroll"></div>
-    <div class="sidebar-foot">
-      <button type="button" class="icon-btn sm" data-action="hidden" title="${escAttr(t('Скрытые чаты'))}">${icon('lock')}</button>
-      <button type="button" class="icon-btn sm" data-action="archive" title="${escAttr(t('Архив'))}">${icon('archive')}${counts.archive ? `<span class="badge-dot" style="position:absolute">${counts.archive}</span>` : ''}</button>
-      <div class="storage-mini">
-        <div class="row" style="gap:6px">
-          <span class="tiny muted truncate">${esc(t('TELEIBO'))}</span>
-          <span class="spacer"></span>
-          <span class="tiny muted-2">${state.chats.length} ${esc(t('чатов'))}</span>
-        </div>
-        <div class="bar"><span style="width:${Math.min(100, 12 + state.chats.length * 2)}%"></span></div>
-      </div>
-      <button type="button" class="icon-btn sm" data-action="settings" title="${escAttr(t('Настройки'))}">${icon('settings')}</button>
-    </div>
   `;
+  bindStoryStrip();
   renderChatList();
 }
 
@@ -123,6 +139,10 @@ export function renderChatList() {
   if (!scroll) return;
   if (state.search) {
     renderSearchPanel(scroll);
+    return;
+  }
+  if (searchActive) {
+    renderRecentSearches(scroll);
     return;
   }
   const chats = filteredChats();
@@ -194,7 +214,7 @@ function renderChatItem(chat) {
       <div class="chat-item-avatar">${chatAvatar(chat, { online: chat.online })}</div>
       <div class="chat-item-main">
         <div class="chat-item-top">
-          <span class="chat-item-name">${chat.kind === 'channel' ? icon('megaphone', 'sm') : ''}${esc(chat.title || t('Без названия'))}</span>
+          <span class="chat-item-name">${chat.kind === 'channel' ? icon('megaphone', 'sm') : ''}${esc(chat.title || t('Без названия'))}${chat.kind === 'direct' && isDeveloper(chat.peer) ? `<span class="dev-dot" title="${escAttr(t('Разработчик'))}">${icon('badge-check', 'sm')}</span>` : ''}</span>
           <span class="chat-item-time">${flags}${esc(formatChatTime(chat.last_message_at))}</span>
         </div>
         <div class="chat-item-bottom">
@@ -211,19 +231,102 @@ function renderChatItem(chat) {
   `;
 }
 
+function searchMode() {
+  return state.search.trim().startsWith('@') ? 'people' : 'global';
+}
+
+function searchQuery() {
+  return state.search.trim().replace(/^@+/, '');
+}
+
 function renderSearchPanel(scroll) {
-  const query = state.search.trim();
+  const query = searchQuery();
+  const mode = searchMode();
   const chats = filteredChats();
+  const people = searchResults.users || [];
+  const channels = searchResults.channels || [];
+  const posts = searchResults.messages || [];
+  const apps = searchApps(query);
+
+  if (searchTab === 'people') searchTab = 'chats';
+  if (mode === 'people') {
+    scroll.innerHTML = `
+      <div class="search-panel telegram-search">
+        <div class="search-mode-note">${icon('at-sign', 'sm')}<span>${esc(t('Поиск людей по @username'))}</span></div>
+        <div class="search-tabs">
+          <button type="button" class="chip active" data-search-tab="people">${esc(t('Люди'))}${people.length ? ` <span class="count">${people.length}</span>` : ''}</button>
+        </div>
+        ${renderUserResults(query)}
+      </div>
+    `;
+    return;
+  }
+
   scroll.innerHTML = `
-    <div class="search-panel">
+    <div class="search-panel telegram-search">
+      <div class="search-mode-note">${icon('search', 'sm')}<span>${esc(t('Без @ ищем каналы, чаты, приложения и посты'))}</span></div>
       <div class="search-tabs">
-        <button type="button" class="chip ${searchTab === 'chats' ? 'active' : ''}" data-search-tab="chats">${esc(t('Чаты'))} <span class="count">${chats.length}</span></button>
-        <button type="button" class="chip ${searchTab === 'users' ? 'active' : ''}" data-search-tab="users">${esc(t('Люди'))}${searchResults.users.length ? ` <span class="count">${searchResults.users.length}</span>` : ''}</button>
-        <button type="button" class="chip ${searchTab === 'messages' ? 'active' : ''}" data-search-tab="messages">${esc(t('Сообщения'))}${searchResults.messages.length ? ` <span class="count">${searchResults.messages.length}</span>` : ''}</button>
+        <button type="button" class="chip ${searchTab === 'chats' ? 'active' : ''}" data-search-tab="chats">${esc(t('Чаты'))}${chats.length ? ` <span class="count">${chats.length}</span>` : ''}</button>
+        <button type="button" class="chip ${searchTab === 'channels' ? 'active' : ''}" data-search-tab="channels">${esc(t('Каналы'))}${channels.length ? ` <span class="count">${channels.length}</span>` : ''}</button>
+        <button type="button" class="chip ${searchTab === 'apps' ? 'active' : ''}" data-search-tab="apps">${esc(t('Приложения'))}${apps.length ? ` <span class="count">${apps.length}</span>` : ''}</button>
+        <button type="button" class="chip ${searchTab === 'posts' ? 'active' : ''}" data-search-tab="posts">${esc(t('Посты'))}${posts.length ? ` <span class="count">${posts.length}</span>` : ''}</button>
       </div>
       ${searchTab === 'chats' ? renderChatResults(chats, query) : ''}
-      ${searchTab === 'users' ? renderUserResults(query) : ''}
-      ${searchTab === 'messages' ? renderMessageResults(query) : ''}
+      ${searchTab === 'channels' ? renderChannelResults(query) : ''}
+      ${searchTab === 'apps' ? renderAppsResults(query) : ''}
+      ${searchTab === 'posts' ? renderMessageResults(query) : ''}
+    </div>
+  `;
+}
+
+function recentSearches() {
+  const list = readJSON(RECENT_KEY, []);
+  return Array.isArray(list) ? list.filter(Boolean).slice(0, 8) : [];
+}
+
+function rememberSearch(query) {
+  const value = String(query || '').trim();
+  if (value.length < 1) return;
+  const next = [value, ...recentSearches().filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 8);
+  storeJSON(RECENT_KEY, next);
+}
+
+function renderRecentSearches(scroll) {
+  const recent = recentSearches();
+  const chats = filteredChats().slice(0, 5);
+  scroll.innerHTML = `
+    <div class="search-panel recent-search">
+      ${recent.length ? `
+        <div class="recent-head">
+          <span>${esc(t('Недавние'))}</span>
+          <button type="button" data-search-clear-recent>${esc(t('Очистить'))}</button>
+        </div>
+        <div class="recent-list">
+          ${recent.map((query) => `
+            <button type="button" class="recent-row" data-recent="${escAttr(query)}">
+              ${icon(query.startsWith('@') ? 'at-sign' : 'history', 'sm')}
+              <span>${esc(query)}</span>
+              ${icon('arrow-up-right', 'sm muted-2')}
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div class="recent-head"><span>${esc(t('Быстрый доступ'))}</span></div>
+      <div class="recent-list">
+        ${chats.map((chat) => `
+          <button type="button" class="recent-row" data-chat="${chat.id}">
+            ${chatAvatar(chat, { online: chat.online })}
+            <span class="recent-main">
+              <span class="recent-name">${esc(chat.title || t('Без названия'))}</span>
+              <span class="recent-sub">${esc(chat.kind === 'channel' ? t('Канал') : chat.kind === 'group' ? t('Группа') : t('Личный чат'))}</span>
+            </span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="search-tip">
+        ${icon('info', 'sm')}
+        <span>${esc(t('Начните с @, чтобы искать людей. Без @ ищем каналы и посты.'))}</span>
+      </div>
     </div>
   `;
 }
@@ -242,16 +345,62 @@ function renderChatResults(chats, query) {
   `).join('');
 }
 
-function renderUserResults(query) {
-  if (query.length < 2) return searchHint(t('Введите минимум 2 символа'), t('Поиск по имени, username или ID.'));
+function renderChannelResults(query) {
+  if (query.length < 2) return searchHint(t('Введите минимум 2 символа'), t('Поиск публичных каналов и групп без @.'));
   if (searchBusy) return `<div class="search-hint"><span class="spinner"></span></div>`;
-  if (!searchResults.users.length) return searchHint(t('Люди не найдены'), t('Проверьте username или пригласите друга.'));
+  const channels = searchResults.channels || [];
+  if (!channels.length) return searchHint(t('Каналы не найдены'), t('Попробуйте другое название или username без @.'));
+  return channels.map((chat) => `
+    <div class="search-result channel-result" data-channel="${chat.id}" data-channel-username="${escAttr(chat.username || '')}" role="button" tabindex="0">
+      ${chatAvatar({ ...chat, title: chat.title }, {})}
+      <div class="search-result-main">
+        <div class="search-result-title">${highlight(chat.title || t('Без названия'), query)} ${chat.kind === 'channel' ? icon('megaphone', 'sm muted-2') : ''}</div>
+        <div class="search-result-sub">@${esc(chat.username || '')} · ${Number(chat.members_count || 0)} ${esc(t(chat.kind === 'channel' ? 'подписчиков' : 'участников'))}</div>
+      </div>
+      <span class="channel-join ${chat.joined ? 'joined' : ''}">${chat.joined ? icon('check', 'sm') : icon('plus', 'sm')}</span>
+    </div>
+  `).join('');
+}
+
+function searchApps(query) {
+  const value = query.toLowerCase();
+  const fromChats = state.chats
+    .filter((chat) => chat.kind === 'ai' || chat.kind === 'saved')
+    .filter((chat) => String(chat.title || '').toLowerCase().includes(value))
+    .map((chat) => ({ id: `chat-${chat.id}`, title: chat.title, sub: chat.kind === 'ai' ? t('Встроенный помощник') : t('Заметки и файлы'), icon: chat.kind === 'ai' ? 'sparkles' : 'bookmark', action: 'chat', chatId: chat.id }));
+  const apps = SEARCH_APPS.filter((app) => (
+    !value
+    || String(app.title).toLowerCase().includes(value)
+    || String(app.sub).toLowerCase().includes(value)
+  ));
+  return [...fromChats, ...apps];
+}
+
+function renderAppsResults(query) {
+  const apps = searchApps(query);
+  if (!apps.length) return searchHint(t('Приложения не найдены'), t('Попробуйте «Premium», «Контакты» или «Настройки».'));
+  return `<div class="app-result-list">${apps.map((app) => `
+    <button type="button" class="app-result" data-search-app="${escAttr(app.action)}" ${app.chatId ? `data-app-chat="${app.chatId}"` : ''}>
+      <span class="app-ic">${icon(app.icon)}</span>
+      <span class="app-main">
+        <span class="app-title">${esc(app.title)}</span>
+        <span class="app-sub">${esc(app.sub)}</span>
+      </span>
+      ${icon('chevron-right', 'sm muted-2')}
+    </button>
+  `).join('')}</div>`;
+}
+
+function renderUserResults(query) {
+  if (query.length < 2) return searchHint(t('Введите @username'), t('Например: @ibo_uz или @developer.'));
+  if (searchBusy) return `<div class="search-hint"><span class="spinner"></span></div>`;
+  if (!searchResults.users.length) return searchHint(t('Люди не найдены'), t('Проверьте @username или пригласите друга.'));
   return searchResults.users.map((user) => `
     <div class="user-result" data-user="${user.id}" role="button" tabindex="0">
       ${avatar({ ...user, kind: 'user' }, { online: user.online })}
       <div class="ur-main">
-        <div class="ur-name">${highlight(user.name, query)}</div>
-        <div class="ur-sub">@${highlight(user.username, query)} · ${esc(user.public_id)}</div>
+        <div class="ur-name">${displayName(user, { premium: true })}</div>
+        <div class="ur-sub">@${highlight(user.username, query)}${user.public_id ? ` · ${esc(user.public_id)}` : ''}</div>
       </div>
       <button type="button" class="icon-btn sm" data-user-open="${user.id}" title="${escAttr(t('Написать'))}">${icon('message-circle')}</button>
     </div>
@@ -289,9 +438,10 @@ function searchHint(title, text) {
 }
 
 const runSearch = debounce(async () => {
-  const query = (state.search || '').trim();
+  const query = searchQuery();
+  const mode = searchMode();
   if (query.length < 2) {
-    searchResults = { users: [], messages: [] };
+    searchResults = { users: [], messages: [], channels: [] };
     renderChatList();
     return;
   }
@@ -299,28 +449,42 @@ const runSearch = debounce(async () => {
   searchBusy = true;
   renderChatList();
   try {
-    const [users, messages] = await Promise.all([
-      api.get(`/users/search?q=${encodeURIComponent(query)}`).catch(() => ({ users: [] })),
-      api.get(`/messages/search?q=${encodeURIComponent(query)}`).catch(() => ({ results: [] })),
-    ]);
-    if (seq !== searchSeq) return;
-    searchResults = { users: users.users || [], messages: messages.results || [] };
+    if (mode === 'people') {
+      const users = await api.get(`/users/search?q=${encodeURIComponent(query)}`).catch(() => ({ users: [] }));
+      if (seq !== searchSeq) return;
+      searchResults = { users: users.users || [], messages: [], channels: [] };
+    } else {
+      const [channels, messages] = await Promise.all([
+        api.get(`/chats/discover?q=${encodeURIComponent(query)}`).catch(() => ({ chats: [] })),
+        api.get(`/messages/search?q=${encodeURIComponent(query)}`).catch(() => ({ results: [] })),
+      ]);
+      if (seq !== searchSeq) return;
+      searchResults = {
+        users: [],
+        channels: channels.chats || [],
+        messages: messages.results || [],
+      };
+    }
   } finally {
     if (seq === searchSeq) {
       searchBusy = false;
       renderChatList();
     }
   }
-}, 320);
+}, 300);
 
 function onSidebarInput(event) {
   if (event.target.id !== 'global-search') return;
   state.search = event.target.value;
+  const mode = searchMode();
   if (!state.search) {
-    searchResults = { users: [], messages: [] };
+    searchResults = { users: [], messages: [], channels: [] };
+    searchTab = 'chats';
     renderChatList();
     return;
   }
+  if (mode === 'people') searchTab = 'people';
+  else if (searchTab === 'people') searchTab = 'chats';
   renderChatList();
   runSearch();
 }
@@ -337,6 +501,44 @@ function onSidebarClick(event) {
   if (searchTabButton) {
     searchTab = searchTabButton.dataset.searchTab;
     renderChatList();
+    return;
+  }
+  const clearRecent = event.target.closest('[data-search-clear-recent]');
+  if (clearRecent) {
+    storeJSON(RECENT_KEY, []);
+    renderChatList();
+    return;
+  }
+  const recent = event.target.closest('[data-recent]');
+  if (recent) {
+    state.search = recent.dataset.recent;
+    const input = qs('#global-search');
+    if (input) input.value = state.search;
+    searchActive = false;
+    renderChatList();
+    runSearch();
+    return;
+  }
+  const channel = event.target.closest('[data-channel]');
+  if (channel) {
+    rememberSearch(state.search);
+    openSearchChannel(channel).catch((error) => toastError(error));
+    return;
+  }
+  const app = event.target.closest('[data-search-app]');
+  if (app) {
+    rememberSearch(state.search);
+    const action = app.dataset.searchApp;
+    if (action === 'premium') openPremiumPanel();
+    else if (action === 'contacts') emit('view:contacts');
+    else if (action === 'settings') emit('view:settings');
+    else if (action === 'new') openNewChat();
+    else if (action === 'saved') {
+      const saved = state.chats.find((chat) => chat.kind === 'saved');
+      if (saved) emit('chat:open', saved.id);
+    } else if (action === 'chat' && app.dataset.appChat) {
+      emit('chat:open', Number(app.dataset.appChat));
+    }
     return;
   }
   const action = event.target.closest('[data-action]');
@@ -356,18 +558,46 @@ function onSidebarClick(event) {
   }
   const messageJump = event.target.closest('[data-message-jump]');
   if (messageJump) {
+    rememberSearch(state.search);
     state.pendingJump = { chatId: Number(messageJump.dataset.chat), messageId: Number(messageJump.dataset.messageJump) };
     emit('chat:open', Number(messageJump.dataset.chat));
     return;
   }
   const userNode = event.target.closest('[data-user]');
   if (userNode) {
+    rememberSearch(state.search);
     openDirect(Number(userNode.dataset.user));
     return;
   }
   const chatNode = event.target.closest('[data-chat]');
   if (chatNode) {
+    rememberSearch(state.search);
     emit('chat:open', Number(chatNode.dataset.chat));
+  }
+}
+
+async function openSearchChannel(node) {
+  const id = Number(node.dataset.channel);
+  const username = node.dataset.channelUsername || '';
+  const local = state.chats.find((chat) => chat.id === id || (username && chat.username === username));
+  if (local) {
+    emit('chat:open', local.id);
+    return;
+  }
+  if (!username) {
+    toastError({ message: t('Канал недоступен') });
+    return;
+  }
+  try {
+    const result = await api.post('/chats/join', { username });
+    upsertChat(result.chat);
+    emit('chat:open', result.chat.id);
+  } catch (error) {
+    if (error.code === 'chat_not_found') {
+      toast(t('Канал не найден'), '', 'error', 1800);
+      return;
+    }
+    throw error;
   }
 }
 
@@ -415,16 +645,26 @@ function handleAction(action) {
   }
 }
 
-export async function refreshChats() {
+export async function refreshChats(options = {}) {
   try {
-    const result = await api.get('/chats?scope=main');
+    const result = await api.get('/chats?scope=main', options);
     state.chats = result.chats || [];
     state.counts = result.counts || state.counts;
+    storeJSON('cache.chats', { chats: state.chats, counts: state.counts, at: Date.now() });
     renderChatList();
     emit('counts:changed', state.counts);
     return state.chats;
   } catch (error) {
-    if (error.status !== 401) toastError(error, t('Не удалось загрузить чаты'));
+    if (error.status === 401) return [];
+    const cached = readJSON('cache.chats', null);
+    if (cached && Array.isArray(cached.chats)) {
+      state.chats = cached.chats;
+      state.counts = cached.counts || state.counts;
+      renderChatList();
+      emit('counts:changed', state.counts);
+      return state.chats;
+    }
+    if (navigator.onLine !== false && error?.code !== 'network' && error?.name !== 'AbortError') toastError(error, t('Не удалось загрузить чаты'));
     return [];
   }
 }
@@ -675,8 +915,9 @@ export function openNewChat() {
   let selectedMap = new Map();
 
   const modal = openModal({
-    title: t('Новый чат'),
+    title: t('Новое сообщение'),
     wide: true,
+    className: 'new-chat-modal',
     body: `<div id="new-chat-body"></div>`,
   });
 
@@ -692,10 +933,31 @@ export function openNewChat() {
         ${tabs.map((item) => `<button type="button" class="chip ${item.id === tab ? 'active' : ''}" data-new-tab="${item.id}">${icon(item.icon, 'sm')}${esc(item.label)}</button>`).join('')}
       </div>
       <div id="new-chat-pane"></div>
+      <div class="new-chat-fab-wrap">
+        <div class="new-chat-fab-menu" data-fab-menu hidden>
+          <button type="button" data-fab-create="group">${icon('users', 'sm')}<span>${esc(t('Новая группа'))}</span></button>
+          <button type="button" data-fab-create="channel">${icon('megaphone', 'sm')}<span>${esc(t('Новый канал'))}</span></button>
+        </div>
+        <button type="button" class="new-chat-fab" data-new-fab aria-label="${escAttr(t('Создать группу или канал'))}">${icon('plus')}</button>
+      </div>
     `;
     modal.body.querySelectorAll('[data-new-tab]').forEach((button) => {
       button.addEventListener('click', () => {
         tab = button.dataset.newTab;
+        shell();
+      });
+    });
+    const fab = modal.body.querySelector('[data-new-fab]');
+    const menu = modal.body.querySelector('[data-fab-menu]');
+    if (fab) {
+      fab.addEventListener('click', () => {
+        menu.hidden = !menu.hidden;
+        fab.classList.toggle('open', !menu.hidden);
+      });
+    }
+    modal.body.querySelectorAll('[data-fab-create]').forEach((button) => {
+      button.addEventListener('click', () => {
+        tab = button.dataset.fabCreate;
         shell();
       });
     });

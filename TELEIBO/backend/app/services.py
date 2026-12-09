@@ -14,6 +14,14 @@ from .models import (
 from .realtime import hub
 from .security import decode_token
 
+# Accounts that always carry the «Разработчик» badge, permanent Premium and all
+# keys. Keep the legacy username so the badge is never lost.
+DEVELOPER_USERNAMES = {"ibo_uz", "ibrohim_rahimjonov", "developer", "ibrohim"}
+
+
+def is_developer(user: User | None) -> bool:
+    return bool(user and (user.username or "").lower() in DEVELOPER_USERNAMES)
+
 
 def iso(value: datetime | None) -> str | None:
     if not value:
@@ -156,7 +164,11 @@ def user_brief(db: Session, user: User | None, viewer_id: int, include_bio: bool
         "is_deleted": user.is_deleted,
         "blocked": blocked,
         "bio": user.bio if (include_bio or is_self) else "",
+        "developer": is_developer(user),
+        "premium": is_developer(user),
     }
+    if is_self:
+        data["phone"] = user.phone
     return data
 
 

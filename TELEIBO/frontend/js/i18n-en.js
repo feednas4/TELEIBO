@@ -494,4 +494,147 @@ export const EN = {
   'Не удалось выполнить поиск': 'Search failed', 'Ошибка сети. Проверьте соединение.':
     'Network error. Check your connection.',
 
+  // ---- Telegram-style features: keys, Premium, stories, contacts, profile ----
+  'Разработчик': 'Developer', 'Все ключи': 'All keys', 'Открыт': 'Unlocked',
+  'Мой ключ': 'My key', 'Купить': 'Buy', 'Отправить ключ': 'Send key',
+  'Выберите ключ, чтобы отправить его в чат': 'Choose a key to send it to the chat',
+  'Ключи отправляются как сообщение. Купить новый ключ можно в Premium.':
+    'Keys are sent as a message. You can buy a new key in Premium.',
+  'Ключи TELEIBO — оформление, статус и возможности':
+    'TELEIBO keys — looks, status and features',
+  'Ключи вместо звёзд': 'Keys instead of stars',
+  'Все ключи открыты навсегда. Premium активен.':
+    'All keys are unlocked forever. Premium is active.',
+  'Выберите ключ, оплатите и напишите @ibo_uz в Instagram. Ключ активируется вручную.':
+    'Pick a key, pay and message @ibo_uz on Instagram. The key is activated manually.',
+  '12 ключей': '12 keys', 'Навсегда': 'Forever', 'Без подписки': 'No subscription',
+  'Ключи': 'Keys', 'Мои ключи': 'My keys', 'Ключей пока нет': 'No keys yet',
+  'Выберите ключ в магазине и напишите @ibo_uz в Instagram.':
+    'Choose a key in the shop and message @ibo_uz on Instagram.',
+  'Оплата и активация — в Instagram Direct @ibo_uz. Нажмите «Купить», чтобы открыть переписку.':
+    'Payment and activation happen in Instagram Direct @ibo_uz. Tap “Buy” to open the chat.',
+  'Этот ключ уже открыт': 'This key is already unlocked',
+  'Напишите @ibo_uz в Instagram': 'Message @ibo_uz on Instagram',
+  'Ключ': 'Key', 'Ключ отправлен': 'Key sent',
+  'Первый ключ Premium': 'Your first Premium key', 'Больше возможностей': 'More features',
+  'Для активных чатов': 'For active chats', 'Яркий профиль': 'Bright profile',
+  'Скорость и стиль': 'Speed and style', 'Эксклюзивное оформление': 'Exclusive look',
+  'Продвинутый Premium': 'Advanced Premium', 'Тёмное сияние': 'Dark glow',
+  'Золотой статус': 'Golden status', 'Огненный профиль': 'Fiery profile',
+  'Максимальный набор': 'The full set', 'Легендарный ключ': 'Legendary key',
+
+  // Stories
+  'Соединение': 'Connecting', 'Ожидание сети': 'Waiting for network',
+  'Истории и чаты': 'Stories and chats', 'Работаем без сети': 'Working offline',
+  'только что': 'just now', 'мин назад': 'min ago', 'ч назад': 'h ago', 'дн назад': 'd ago',
+  'Моя история': 'My story', 'Добавить': 'Add', 'Последняя история': 'Latest story',
+  'Соединение стабильно': 'Connection is stable', 'Проверьте интернет': 'Check your internet',
+  'Новая история': 'New story', 'Сменить камеру': 'Switch camera',
+  'Камера недоступна': 'Camera unavailable',
+  'Выберите фото из галереи или разрешите доступ к камере.':
+    'Choose a photo from the gallery or allow camera access.',
+  'Добавить подпись…': 'Add a caption…', 'Галерея': 'Gallery', 'Снять': 'Capture',
+  'Опубликовать': 'Publish', 'Сфотографируйте момент или выберите фото из галереи':
+    'Capture the moment or choose a photo from the gallery',
+  'Нажмите на кнопку, чтобы сфотографировать': 'Tap the button to take a photo',
+  'Камера недоступна — выберите фото из галереи':
+    'Camera unavailable — choose a photo from the gallery',
+  'История опубликована': 'Story published', 'Не удалось открыть фото': 'Could not open the photo',
+  'Официальные истории': 'Official stories',
+  'Новый стандарт общения. Без рекламы. Без лишнего шума.':
+    'A new standard of communication. No ads. No extra noise.',
+  'Истории': 'Stories', 'Приватность': 'Privacy', 'Ключи Premium': 'Premium keys',
+
+  // Contacts and profile
+  'Люди, с которыми вы общаетесь': 'People you talk to',
+  'Поиск людей по имени или @username': 'Search people by name or @username',
+  'Начните вводить имя или @username, чтобы найти человека.':
+    'Start typing a name or @username to find someone.',
+  'Мои контакты': 'My contacts', 'Контактов пока нет': 'No contacts yet',
+  'Найдите человека по username или начните новый чат.':
+    'Find someone by username or start a new chat.',
+  'Новый контакт': 'New contact', 'Найденные люди': 'People found',
+  'Никого не нашли': 'Nobody found', 'Проверьте username или имя.':
+    'Check the username or name.',
+  'Ваш профиль, истории и Premium': 'Your profile, stories and Premium',
+  'Изменить профиль': 'Edit profile', 'личных чатов': 'direct chats',
+  'групп и каналов': 'groups and channels', 'ключей': 'keys',
+  'Быстрые действия': 'Quick actions', 'Premium и ключи': 'Premium and keys',
+  'Все ключи открыты навсегда': 'All keys are unlocked forever',
+  'Оформление, статус и возможности': 'Looks, status and features', 'Активен': 'Active',
+  'Мои истории': 'My stories', 'Добавить историю': 'Add a story',
+  'Фото исчезает из ленты, но остаётся в профиле':
+    'The photo leaves the feed but stays on your profile',
+  'Приватность, уведомления и оформление': 'Privacy, notifications and looks',
+  'Сохранённые аккаунты и вход в другой': 'Saved accounts and signing in to another',
+  'Этот профиль хранится на вашем аккаунте TELEIBO. Смена оформления не меняет имя и username.':
+    'This profile lives on your TELEIBO account. Changing the look never changes your name or username.',
+  'Смотреть историю': 'View story', 'историй': 'stories',
+
+  // Phone
+  'Номер телефона': 'Phone number', 'Номер привязан к аккаунту': 'Phone linked to the account',
+  'Добавьте номер для входа': 'Add a phone to sign in', 'Не указан': 'Not set',
+  'Разработчик: Premium навсегда и все ключи':
+    'Developer: Premium forever and all keys', 'Все': 'All',
+  'Выложить фото и открыть камеру': 'Post a photo and open the camera',
+  'Номер нужен для входа в аккаунт по телефону. Его не видно другим пользователям.':
+    'The phone is used to sign in. Other users cannot see it.',
+  'Введите номер телефона': 'Enter a phone number', 'Номер сохранён': 'Phone saved',
+  'Этот номер уже привязан к другому аккаунту': 'This phone is linked to another account',
+  'Неверный формат номера': 'Invalid phone format',
+  'Не удалось сохранить номер': 'Could not save the phone',
+  'По номеру': 'By phone', 'Войдите по имени пользователя или номеру телефона.':
+    'Sign in with your username or phone number.',
+  'Вход по номеру': 'Sign in by phone',
+  'Введите номер, привязанный к аккаунту, и пароль.':
+    'Enter the phone linked to your account and your password.',
+  'Нет номера?': 'No phone?', 'Войти по username': 'Sign in with username',
+  'необязательно': 'optional', 'Позволит входить по номеру и паролю.':
+    'Lets you sign in with your phone and password.',
+  'Введите пароль': 'Enter your password', 'Неверный номер или пароль':
+    'Wrong phone or password', 'Введите имя пользователя и пароль': 'Enter username and password',
+
+  // Search and navigation
+  'Поиск людей по @username': 'Search people by @username', 'Люди': 'People',
+  'Без @ ищем каналы, чаты, приложения и посты':
+    'Without @ we search channels, chats, apps and posts',
+  'Каналы': 'Channels', 'Приложения': 'Apps', 'Посты': 'Posts', 'Недавние': 'Recent',
+  'Очистить': 'Clear', 'Быстрый доступ': 'Quick access', 'Личный чат': 'Direct chat',
+  'Начните с @, чтобы искать людей. Без @ ищем каналы и посты.':
+    'Start with @ to search people. Without @ we search channels and posts.',
+  'Введите минимум 2 символа': 'Enter at least 2 characters',
+  'Поиск публичных каналов и групп без @.': 'Search public channels and groups without @.',
+  'Каналы не найдены': 'No channels found',
+  'Попробуйте другое название или username без @.':
+    'Try another title or username without @.',
+  'Приложения не найдены': 'No apps found',
+  'Попробуйте «Premium», «Контакты» или «Настройки».':
+    'Try “Premium”, “Contacts” or “Settings”.',
+  'Введите @username': 'Enter @username',
+  'Например: @ibo_uz или @developer.': 'For example: @ibo_uz or @developer.',
+  'Проверьте @username или пригласите друга.': 'Check the @username or invite a friend.',
+  'Встроенный помощник': 'Built-in assistant', 'Заметки и файлы': 'Notes and files',
+  'Найти людей и начать чат': 'Find people and start a chat',
+  'Профиль, приватность и данные': 'Profile, privacy and data',
+  'Новая группа или канал': 'New group or channel', 'Создать чат': 'Create a chat',
+  'Избранное': 'Favorites', 'Ваши заметки и файлы': 'Your notes and files',
+  'Новое сообщение': 'New message', 'Новая группа': 'New group', 'Новый канал': 'New channel',
+  'Создать группу или канал': 'Create a group or channel', 'Канал недоступен':
+    'Channel unavailable', 'Канал не найден': 'Channel not found',
+  'подписчиков': 'subscribers', 'участников': 'members',
+  'Тема': 'Theme', 'Нет подключения': 'No connection',
+  'TELEIBO продолжит работать с сохранёнными чатами.':
+    'TELEIBO will keep working with saved chats.',
+  'Нет связи с сервером': 'No connection to the server',
+  'Открыты сохранённые чаты. Сообщения отправятся позже.':
+    'Saved chats are open. Messages will be sent later.',
+
+  // Storage
+  'использовано': 'used', 'Очистить кэш': 'Clear cache',
+  'По типам файлов': 'By file type', 'Файлов пока нет': 'No files yet',
+  'Голосовые': 'Voice', 'Аудио': 'Audio', 'Файлы': 'Files', 'Стикеры': 'Stickers',
+  'Другое': 'Other',
+  'Кэш можно очистить в любой момент. Сообщения и профиль останутся на месте.':
+    'You can clear the cache at any time. Messages and your profile stay.',
+
 };

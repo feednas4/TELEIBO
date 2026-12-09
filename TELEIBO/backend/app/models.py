@@ -58,6 +58,7 @@ class User(Base):
     public_id = Column(String(24), unique=True, nullable=False, index=True)
     name = Column(String(64), nullable=False)
     username = Column(String(32), unique=True, nullable=False, index=True)
+    phone = Column(String(32), unique=True, index=True)
     password_hash = Column(String(255), nullable=False)
     avatar_url = Column(String(512))
     bio = Column(String(280), default="")
